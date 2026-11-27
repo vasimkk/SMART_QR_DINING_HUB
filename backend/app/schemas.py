@@ -213,3 +213,46 @@ class AnalyticsSummary(BaseModel):
     total_review_clicks: int
     popular_categories: List[Dict[str, Any]]
     recent_events: List[Dict[str, Any]]
+
+
+# Orders
+class OrderItemCreate(BaseModel):
+    menu_item_id: Optional[int] = None
+    item_name: str
+    quantity: int = 1
+    unit_price: float
+
+
+class OrderCreate(BaseModel):
+    table_number: int = 1
+    notes: Optional[str] = None
+    items: List[OrderItemCreate]
+
+
+class OrderItemResponse(BaseModel):
+    id: int
+    menu_item_id: Optional[int] = None
+    item_name: str
+    quantity: int
+    unit_price: float
+
+    class Config:
+        from_attributes = True
+
+
+class OrderResponse(BaseModel):
+    id: int
+    restaurant_id: int
+    table_number: int
+    status: str
+    total_amount: float
+    notes: Optional[str] = None
+    created_at: datetime
+    items: List[OrderItemResponse] = []
+
+    class Config:
+        from_attributes = True
+
+
+class OrderStatusUpdate(BaseModel):
+    status: str

@@ -243,3 +243,37 @@ export async function deleteAdminTable(tableId, token) {
   if (!res.ok) throw new Error('Failed to delete table');
   return res.json();
 }
+
+export async function placeOrder(restaurantId = 1, orderData) {
+  const res = await fetch(`${API_BASE}/public/restaurant/${restaurantId}/orders`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(orderData)
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || 'Failed to place order');
+  }
+  return res.json();
+}
+
+export async function getAdminOrders(restaurantId = 1, token) {
+  const res = await fetch(`${API_BASE}/admin/restaurant/${restaurantId}/orders`, {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  if (!res.ok) throw new Error('Failed to fetch customer orders');
+  return res.json();
+}
+
+export async function updateAdminOrderStatus(orderId, status, token) {
+  const res = await fetch(`${API_BASE}/admin/orders/${orderId}/status`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`
+    },
+    body: JSON.stringify({ status })
+  });
+  if (!res.ok) throw new Error('Failed to update order status');
+  return res.json();
+}

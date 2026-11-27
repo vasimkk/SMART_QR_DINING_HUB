@@ -138,3 +138,35 @@ def get_restaurant_offers(restaurant_id: int, db: Session = Depends(get_db)):
         )
         .all()
     )
+
+
+@router.post("/restaurant/{restaurant_id}/orders", response_model=schemas.OrderResponse)
+def create_customer_order(restaurant_id: int, payload: schemas.OrderCreate, db: Session = Depends(get_db)):
+    if not payload.items:
+        raise HTTPException(status_code=400, detail="Order must contain at least one item")
+
+    total = round(sum(item.unit_price * item.quantity for item in payload.items), 2)
+    order = models.Order(
+        restaurant_id=restaurant_id,
+        table_number=payload.table_number or 1,
+        status="pending",
+        total_amount=total,
+        notes=payload.notes
+    )
+    db.add(order)
+    db.flush()
+
+    for item in payload.items:
+        db.add(
+            models.OrderItem(
+                order_id=order.id,
+                menu_item_id=item.menu_item_id,
+                item_name=item.item_name,
+                quantity=item.quantity,
+                unit_price=item.unit_price
+            )
+        )
+
+    db.commit()
+    db.refresh(order)
+    return order

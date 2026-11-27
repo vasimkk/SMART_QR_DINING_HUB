@@ -24,6 +24,7 @@ class Restaurant(Base):
     offers = relationship("Offer", back_populates="restaurant", cascade="all, delete-orphan")
     chat_sessions = relationship("ChatSession", back_populates="restaurant")
     analytics_events = relationship("AnalyticsEvent", back_populates="restaurant")
+    orders = relationship("Order", back_populates="restaurant", cascade="all, delete-orphan")
 
 
 class RestaurantTable(Base):
@@ -175,3 +176,31 @@ class AnalyticsEvent(Base):
 
     restaurant = relationship("Restaurant", back_populates="analytics_events")
     table = relationship("RestaurantTable", back_populates="analytics_events")
+
+
+class Order(Base):
+    __tablename__ = "orders"
+
+    id = Column(Integer, primary_key=True, index=True)
+    restaurant_id = Column(Integer, ForeignKey("restaurants.id"), nullable=False)
+    table_number = Column(Integer, nullable=False, default=1)
+    status = Column(String(30), nullable=False, default="pending")  # pending, preparing, ready, served, cancelled
+    total_amount = Column(Float, nullable=False, default=0.0)
+    notes = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    restaurant = relationship("Restaurant", back_populates="orders")
+    items = relationship("OrderItem", back_populates="order", cascade="all, delete-orphan")
+
+
+class OrderItem(Base):
+    __tablename__ = "order_items"
+
+    id = Column(Integer, primary_key=True, index=True)
+    order_id = Column(Integer, ForeignKey("orders.id"), nullable=False)
+    menu_item_id = Column(Integer, ForeignKey("menu_items.id"), nullable=True)
+    item_name = Column(String(255), nullable=False)
+    quantity = Column(Integer, nullable=False, default=1)
+    unit_price = Column(Float, nullable=False)
+
+    order = relationship("Order", back_populates="items")

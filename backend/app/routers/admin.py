@@ -544,3 +544,46 @@ def get_recent_chat_sessions(
             "messages": msgs
         })
     return result
+
+
+@router.get("/restaurant/{restaurant_id}/orders", response_model=List[schemas.OrderResponse])
+def get_restaurant_orders(
+    restaurant_id: int,
+    current_admin: models.AdminUser = Depends(get_current_admin),
+    db: Session = Depends(get_db)
+):
+    return (
+        db.query(models.Order)
+        .options(joinedload(models.Order.items))
+        .filter(models.Order.restaurant_id == restaurant_id)
+        .order_by(models.Order.created_at.desc())
+        .limit(100)
+        .all()
+    )
+
+
+@router.patch("/orders/{order_id}/status", response_model=schemas.OrderResponse)
+def update_order_status(
+    order_id: int,
+    payload: schemas.OrderStatusUpdate,
+    current_admin: models.AdminUser = Depends(get_current_admin),
+    db: Session = Depends(get_db)
+):
+    allowed_statuses = {"pending", "preparing", "ready", "served", "cancelled"}
+    new_status = payload.status.strip().lower()
+    if new_status not in allowed_statuses:
+        raise HTTPException(status_code=400, detail=f"Invalid status. Must be one of {sorted(allowed_statuses)}")
+
+    order = (
+        db.query(models.Order)
+        .options(joinedload(models.Order.items))
+        .filter(models.Order.id == order_id)
+        .first()
+    )
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+
+    order.status = new_status
+    db.commit()
+    db.refresh(order)
+    return order

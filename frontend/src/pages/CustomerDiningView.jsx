@@ -168,6 +168,7 @@ export function CustomerDiningView({ restaurantId, tableNumber, onOpenLanguageMo
         cartItems={cartItems}
         onUpdateQuantity={handleUpdateCartQuantity}
         onClearCart={handleClearCart}
+        restaurantId={restaurantId}
         restaurantName={restaurant?.name}
         tableNumber={tableNumber}
       />

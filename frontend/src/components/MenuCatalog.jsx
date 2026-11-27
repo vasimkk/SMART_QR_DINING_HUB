@@ -252,7 +252,7 @@ export function MenuCatalog({ categories, onAddToCart, cartItems }) {
         )}
 
         {/* Clean Horizontal Category Pill Strip */}
-        <div className="flex items-center space-x-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        <div className="flex items-center space-x-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           <button
             onClick={() => setSelectedCategory('all')}
             className={`text-[11px] font-bold px-3 py-1.5 rounded-full whitespace-nowrap border transition ${
@@ -322,10 +322,15 @@ export function MenuCatalog({ categories, onAddToCart, cartItems }) {
         </div>
       ) : (
         filteredCategories.map((cat) => (
-          <div key={cat.id} className="space-y-2 pt-1">
-            <div className="flex items-baseline justify-between px-1">
-              <h3 className="font-extrabold text-white text-sm tracking-wide">{cat.name}</h3>
-              <span className="text-[10px] text-slate-400">{cat.items.length} items</span>
+          <div key={cat.id} className="space-y-2.5 pt-2">
+            <div className="flex items-center justify-between px-1">
+              <div className="flex items-center gap-2">
+                <span className="w-1 h-4 rounded-full bg-gradient-to-b from-amber-400 to-orange-500 shadow-[0_0_8px_rgba(245,158,11,0.5)]" />
+                <h3 className="font-black text-amber-100 text-xs sm:text-sm tracking-wider uppercase">{cat.name}</h3>
+              </div>
+              <span className="text-[10px] font-bold text-amber-300/80 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full">
+                {cat.items.length} dishes
+              </span>
             </div>
 
             <div className="space-y-2.5">
@@ -333,21 +338,22 @@ export function MenuCatalog({ categories, onAddToCart, cartItems }) {
                 const inCart = cartItems?.find((c) => c.id === item.id);
                 const tagNames = item.tags.map((t) => t.tag_name.toLowerCase());
                 const isVeg = tagNames.some((t) => t.includes('veg') && !t.includes('non'));
+                const isNonVeg = tagNames.some((t) => t.includes('non-veg') || t.includes('chicken') || t.includes('mutton') || t.includes('seafood'));
                 const isSpicy = tagNames.some((t) => t.includes('spic') || t.includes('hot'));
 
                 return (
                   <div
                     key={item.id}
-                    className={`bg-slate-900/90 rounded-2xl p-3 border transition-all flex flex-col justify-between ${
+                    className={`rounded-2xl p-3.5 border backdrop-blur-md transition-all flex flex-col justify-between ${
                       item.is_available
-                        ? 'border-slate-800 hover:border-orange-500/60 shadow-xs'
-                        : 'border-slate-800/60 opacity-50 bg-slate-950/60'
+                        ? 'bg-gradient-to-br from-white/[0.06] to-white/[0.02] border-amber-500/20 hover:border-amber-400/50 hover:from-white/[0.09] hover:to-white/[0.04] shadow-lg'
+                        : 'bg-white/[0.02] border-white/10 opacity-50'
                     }`}
                   >
                     <div className="flex space-x-3">
                       {/* Thumbnail */}
                       {item.image_url ? (
-                        <div className="relative w-20 h-20 shrink-0 rounded-xl overflow-hidden bg-slate-800">
+                        <div className="relative w-20 h-20 shrink-0 rounded-xl overflow-hidden bg-slate-800 border border-white/10">
                           <img
                             src={item.image_url}
                             alt={item.name}
@@ -355,7 +361,7 @@ export function MenuCatalog({ categories, onAddToCart, cartItems }) {
                           />
                           {!item.is_available && (
                             <div className="absolute inset-0 bg-slate-950/80 flex items-center justify-center p-1">
-                              <span className="text-[9px] font-black text-white uppercase bg-rose-600 px-1 py-0.5 rounded-xs">
+                              <span className="text-[9px] font-black text-white uppercase bg-rose-600 px-1.5 py-0.5 rounded">
                                 Sold Out
                               </span>
                             </div>
@@ -365,47 +371,60 @@ export function MenuCatalog({ categories, onAddToCart, cartItems }) {
 
                       {/* Content */}
                       <div className="flex-1 min-w-0">
-                        <h4 className="font-bold text-white text-xs leading-snug">{item.name}</h4>
-
-                        {/* Badges */}
-                        <div className="flex flex-wrap gap-1 my-1">
-                          {isVeg && (
-                            <span className="text-[9px] font-semibold px-1.5 py-0.2 rounded-xs bg-emerald-950 text-emerald-300 border border-emerald-800 flex items-center gap-0.5">
-                              <Leaf className="w-2.5 h-2.5" /> Veg
+                        <div className="flex items-center gap-2">
+                          {(isVeg || isNonVeg) && (
+                            <span
+                              className={`w-3.5 h-3.5 rounded-sm border flex items-center justify-center shrink-0 ${
+                                isNonVeg ? 'border-rose-500' : 'border-emerald-500'
+                              }`}
+                            >
+                              <span className={`w-1.5 h-1.5 rounded-full ${isNonVeg ? 'bg-rose-500' : 'bg-emerald-500'}`} />
                             </span>
                           )}
-                          {isSpicy && (
-                            <span className="text-[9px] font-semibold px-1.5 py-0.2 rounded-xs bg-rose-950 text-rose-300 border border-rose-800 flex items-center gap-0.5">
-                              <Flame className="w-2.5 h-2.5" /> Spicy
-                            </span>
-                          )}
-                          {item.is_today_special && (
-                            <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-xs bg-amber-950 text-amber-300 border border-amber-800">
-                              ⭐ Special
-                            </span>
-                          )}
+                          <h4 className="font-extrabold text-white text-sm leading-snug truncate">{item.name}</h4>
                         </div>
 
+                        {/* Badges */}
+                        {(isVeg || isSpicy || item.is_today_special) && (
+                          <div className="flex flex-wrap gap-1.5 my-1.5">
+                            {isVeg && (
+                              <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center gap-0.5">
+                                <Leaf className="w-2.5 h-2.5" /> Veg
+                              </span>
+                            )}
+                            {isSpicy && (
+                              <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30 flex items-center gap-0.5">
+                                <Flame className="w-2.5 h-2.5" /> Spicy
+                              </span>
+                            )}
+                            {item.is_today_special && (
+                              <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40">
+                                ⭐ Chef&apos;s Special
+                              </span>
+                            )}
+                          </div>
+                        )}
+
                         {item.description && (
-                          <p className="text-[11px] text-slate-400 line-clamp-2 mt-0.5 leading-tight">{item.description}</p>
+                          <p className="text-[11px] text-slate-300/80 line-clamp-2 mt-1 leading-relaxed">{item.description}</p>
                         )}
                       </div>
                     </div>
 
                     {/* Bottom Row: Price & 1-Tap Add Button */}
-                    <div className="mt-2.5 pt-2 border-t border-slate-800/80 flex items-center justify-between">
+                    <div className="mt-3 pt-2.5 border-t border-white/10 flex items-center justify-between">
                       <div>
                         {item.is_today_special && item.special_price ? (
-                          <div className="flex items-baseline space-x-1.5">
-                            <span className="font-black text-orange-400 text-sm">
+                          <div className="flex items-baseline space-x-2">
+                            <span className="font-black text-amber-300 text-base tabular-nums">
                               ${item.special_price.toFixed(2)}
                             </span>
-                            <span className="text-[11px] text-slate-500 line-through">
+                            <span className="text-[11px] text-slate-400 line-through tabular-nums">
                               ${item.price.toFixed(2)}
                             </span>
                           </div>
                         ) : (
-                          <span className="font-black text-white text-sm">
+                          <span className="font-black text-amber-300 text-base tabular-nums">
                             ${item.effective_price.toFixed(2)}
                           </span>
                         )}
@@ -414,10 +433,10 @@ export function MenuCatalog({ categories, onAddToCart, cartItems }) {
                       {item.is_available ? (
                         <button
                           onClick={() => onAddToCart && onAddToCart(item)}
-                          className={`px-3 py-1 rounded-xl text-xs font-bold transition flex items-center space-x-1 ${
+                          className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition flex items-center space-x-1.5 ${
                             inCart
-                              ? 'bg-emerald-600 text-white shadow-xs'
-                              : 'bg-orange-600 hover:bg-orange-700 text-white shadow-xs'
+                              ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/25'
+                              : 'bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-white shadow-md shadow-orange-500/25'
                           }`}
                         >
                           {inCart ? (
@@ -433,7 +452,7 @@ export function MenuCatalog({ categories, onAddToCart, cartItems }) {
                           )}
                         </button>
                       ) : (
-                        <span className="text-[10px] font-semibold text-rose-400 px-2 py-0.5 bg-rose-950/60 border border-rose-900 rounded-md">
+                        <span className="text-[10px] font-bold text-rose-300 px-2.5 py-1 bg-rose-500/15 border border-rose-500/30 rounded-lg">
                           Unavailable Today
                         </span>
                       )}
