@@ -43,7 +43,7 @@ export function App() {
         <div className="flex-1 flex items-center justify-center p-0 sm:p-4 bg-slate-950">
           
           {/* Mobile Smartphone Frame - Fullscreen on real phones, centered smartphone frame on desktop */}
-          <div className="w-full max-w-[430px] h-[100dvh] sm:h-[844px] bg-slate-900 flex flex-col relative sm:rounded-[44px] sm:shadow-[0_25px_80px_rgba(0,0,0,0.8)] sm:border-[8px] sm:border-slate-800 sm:ring-1 sm:ring-slate-700/50 overflow-hidden">
+          <div className="w-full max-w-[430px] h-[100dvh] sm:h-[844px] bg-slate-900 bg-[radial-gradient(ellipse_at_top,_rgba(234,88,12,0.16),_transparent_58%)] flex flex-col relative sm:rounded-[44px] sm:shadow-[0_25px_80px_rgba(0,0,0,0.85)] sm:border-[8px] sm:border-slate-800 sm:ring-1 sm:ring-slate-700/50 overflow-hidden">
             
             {/* Notch / Speaker on desktop frame */}
             <div className="hidden sm:flex justify-center pt-2 pb-1 bg-slate-900 z-50 shrink-0">

@@ -4,7 +4,7 @@ import logging
 import httpx
 from datetime import date
 from typing import List, Dict, Any, Optional, Tuple
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from app.config import settings
 from app import models
 
@@ -18,21 +18,25 @@ def get_available_menu_items(db: Session, restaurant_id: int) -> List[Dict[str, 
     today = date.today()
     items = (
         db.query(models.MenuItem)
+        .options(joinedload(models.MenuItem.category), joinedload(models.MenuItem.tags))
         .filter(models.MenuItem.restaurant_id == restaurant_id, models.MenuItem.is_active == True)
         .all()
     )
 
+    daily_recs = (
+        db.query(models.DailyMenuAvailability)
+        .join(models.MenuItem, models.DailyMenuAvailability.menu_item_id == models.MenuItem.id)
+        .filter(
+            models.MenuItem.restaurant_id == restaurant_id,
+            models.DailyMenuAvailability.menu_date == today
+        )
+        .all()
+    )
+    daily_map = {rec.menu_item_id: rec for rec in daily_recs}
+
     result = []
     for item in items:
-        # Check daily availability record
-        daily_record = (
-            db.query(models.DailyMenuAvailability)
-            .filter(
-                models.DailyMenuAvailability.menu_item_id == item.id,
-                models.DailyMenuAvailability.menu_date == today
-            )
-            .first()
-        )
+        daily_record = daily_map.get(item.id)
 
         is_available = True
         is_today_special = False

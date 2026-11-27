@@ -1,7 +1,7 @@
 from typing import Optional, List
 from datetime import date
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from app.database import get_db
 from app import models, schemas
 
@@ -43,9 +43,22 @@ def get_restaurant_menu(
     today = date.today()
     categories = (
         db.query(models.MenuCategory)
+        .options(joinedload(models.MenuCategory.items).joinedload(models.MenuItem.tags))
         .filter(models.MenuCategory.restaurant_id == restaurant_id)
+        .order_by(models.MenuCategory.id.asc())
         .all()
     )
+
+    daily_recs = (
+        db.query(models.DailyMenuAvailability)
+        .join(models.MenuItem, models.DailyMenuAvailability.menu_item_id == models.MenuItem.id)
+        .filter(
+            models.MenuItem.restaurant_id == restaurant_id,
+            models.DailyMenuAvailability.menu_date == today
+        )
+        .all()
+    )
+    daily_map = {rec.menu_item_id: rec for rec in daily_recs}
 
     result = []
     for cat in categories:
@@ -54,15 +67,7 @@ def get_restaurant_menu(
             if not item.is_active:
                 continue
 
-            # Check daily menu availability
-            daily_rec = (
-                db.query(models.DailyMenuAvailability)
-                .filter(
-                    models.DailyMenuAvailability.menu_item_id == item.id,
-                    models.DailyMenuAvailability.menu_date == today
-                )
-                .first()
-            )
+            daily_rec = daily_map.get(item.id)
 
             is_available = daily_rec.is_available if daily_rec else True
             is_today_special = daily_rec.is_today_special if daily_rec else False

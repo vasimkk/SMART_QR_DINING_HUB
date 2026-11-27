@@ -96,8 +96,8 @@ export function MenuCatalog({ categories, onAddToCart, cartItems }) {
   return (
     <div className="space-y-3 pb-8">
 
-      {/* Sleek Sticky Search & Filter Bar (Transparent Glass, No Black BG) */}
-      <div className="sticky top-0 z-20 bg-transparent backdrop-blur-xl pt-1 pb-2 space-y-2">
+      {/* Search & Filter Bar (Scrolls naturally with menu, not fixed/sticky) */}
+      <div className="pt-1 pb-2 space-y-2">
         <div className="flex items-center gap-2">
           {/* Search Input */}
           <div className="relative flex-1">
@@ -184,7 +184,7 @@ export function MenuCatalog({ categories, onAddToCart, cartItems }) {
                     }}
                     className={`flex items-center justify-center gap-1 px-2 py-2 rounded-xl text-[11px] font-bold border transition ${
                       active
-                        ? 'bg-linear-to-r from-orange-500 to-amber-500 text-white border-amber-300 shadow-md'
+                        ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white border-amber-300 shadow-md'
                         : 'bg-white/10 text-slate-200 border-white/10 hover:bg-white/15'
                     }`}
                   >
@@ -224,7 +224,7 @@ export function MenuCatalog({ categories, onAddToCart, cartItems }) {
                 }}
                 className={`px-2.5 py-2 rounded-xl text-[11px] font-bold text-left border transition ${
                   selectedCategory === 'all'
-                    ? 'bg-linear-to-r from-orange-500 to-amber-500 text-white border-amber-300'
+                    ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white border-amber-300'
                     : 'bg-white/10 text-slate-200 border-white/10 hover:bg-white/15'
                 }`}
               >
@@ -239,7 +239,7 @@ export function MenuCatalog({ categories, onAddToCart, cartItems }) {
                   }}
                   className={`px-2.5 py-2 rounded-xl text-[11px] font-bold text-left border flex items-center justify-between gap-1 transition ${
                     selectedCategory === c.id
-                      ? 'bg-linear-to-r from-orange-500 to-amber-500 text-white border-amber-300'
+                      ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white border-amber-300'
                       : 'bg-white/10 text-slate-200 border-white/10 hover:bg-white/15'
                   }`}
                 >
@@ -257,7 +257,7 @@ export function MenuCatalog({ categories, onAddToCart, cartItems }) {
             onClick={() => setSelectedCategory('all')}
             className={`text-[11px] font-bold px-3 py-1.5 rounded-full whitespace-nowrap border transition ${
               selectedCategory === 'all'
-                ? 'bg-linear-to-r from-orange-500 to-amber-500 text-white border-amber-300 shadow-sm'
+                ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white border-amber-300 shadow-sm'
                 : 'bg-white/10 text-slate-200 border-white/15 hover:bg-white/15'
             }`}
           >
@@ -269,7 +269,7 @@ export function MenuCatalog({ categories, onAddToCart, cartItems }) {
               onClick={() => setSelectedCategory(c.id)}
               className={`text-[11px] font-bold px-3 py-1.5 rounded-full whitespace-nowrap border transition flex items-center gap-1.5 ${
                 selectedCategory === c.id
-                  ? 'bg-linear-to-r from-orange-500 to-amber-500 text-white border-amber-300 shadow-sm'
+                  ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white border-amber-300 shadow-sm'
                   : 'bg-white/10 text-slate-200 border-white/15 hover:bg-white/15'
               }`}
             >

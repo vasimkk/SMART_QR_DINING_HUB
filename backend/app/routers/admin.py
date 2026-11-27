@@ -2,11 +2,11 @@ from datetime import date, datetime
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import func
 from app.database import get_db
 from app import models, schemas
-from app.auth import verify_password, create_access_token, get_current_admin
+from app.auth import verify_password, create_access_token, get_current_admin, get_password_hash
 from app.qr_service import generate_table_qr_code
 
 router = APIRouter(prefix="/admin", tags=["Owner / Admin Dashboard"])
@@ -330,20 +330,26 @@ def get_daily_menu_management(
     target_date = menu_date or date.today()
     items = (
         db.query(models.MenuItem)
+        .options(joinedload(models.MenuItem.category), joinedload(models.MenuItem.tags))
         .filter(models.MenuItem.restaurant_id == restaurant_id)
+        .order_by(models.MenuItem.id.asc())
         .all()
     )
 
+    daily_recs = (
+        db.query(models.DailyMenuAvailability)
+        .join(models.MenuItem, models.DailyMenuAvailability.menu_item_id == models.MenuItem.id)
+        .filter(
+            models.MenuItem.restaurant_id == restaurant_id,
+            models.DailyMenuAvailability.menu_date == target_date
+        )
+        .all()
+    )
+    daily_map = {rec.menu_item_id: rec for rec in daily_recs}
+
     result = []
     for item in items:
-        avail = (
-            db.query(models.DailyMenuAvailability)
-            .filter(
-                models.DailyMenuAvailability.menu_item_id == item.id,
-                models.DailyMenuAvailability.menu_date == target_date
-            )
-            .first()
-        )
+        avail = daily_map.get(item.id)
 
         result.append({
             "menu_item_id": item.id,

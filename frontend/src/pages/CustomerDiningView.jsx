@@ -45,14 +45,19 @@ export function CustomerDiningView({ restaurantId, tableNumber, onOpenLanguageMo
     async function loadData() {
       try {
         setIsLoading(true);
-        const [restData, menuData, offersData, langsData] = await Promise.all([
-          getRestaurantInfo(restaurantId),
-          getMenu(restaurantId),
-          getOffers(restaurantId),
-          getLanguages()
+        const restPromise = getRestaurantInfo(restaurantId).then((restData) => {
+          setRestaurant(restData);
+          setIsLoading(false);
+          return restData;
+        });
+
+        const [, menuData, offersData, langsData] = await Promise.all([
+          restPromise,
+          getMenu(restaurantId).catch(() => []),
+          getOffers(restaurantId).catch(() => []),
+          getLanguages().catch(() => [])
         ]);
 
-        setRestaurant(restData);
         setCategories(menuData);
         setOffers(offersData);
         setLanguages(langsData);

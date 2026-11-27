@@ -1,5 +1,5 @@
 import React from 'react';
-import { UserCheck } from 'lucide-react';
+import { UserCheck, Globe } from 'lucide-react';
 
 export function Navbar({
   restaurant,
@@ -9,44 +9,38 @@ export function Navbar({
   mode,
   setMode
 }) {
-  const flagMap = {
-    en: '🇬🇧',
-    hi: '🇮🇳',
-    es: '🇪🇸',
-    fr: '🇫🇷',
-  };
-  const flag = flagMap[currentLanguage?.language_code] || '🌐';
-
   return (
-    <header className="sticky top-0 z-40 bg-transparent px-4 pt-3 pb-1 shrink-0">
+    <header className="sticky top-0 z-40 bg-transparent px-4 pt-3.5 pb-1.5 shrink-0">
       <div className="flex items-center justify-between relative">
-        
-        {/* Left balance spacer (matches right button width for perfect centering) */}
-        <div className="w-14 flex items-center justify-start">
-          {/* Subtle logo or empty spacer */}
-        </div>
 
-        {/* Center: The Royal Spice Bistro & TABLE #5 directly on text (No card, no bg) */}
-        <div className="flex-1 flex flex-col items-center justify-center text-center">
-          <h1 className="text-sm font-black text-white tracking-tight">
-            {restaurant?.name || 'The Royal Spice Bistro'}
+        {/* Left balance spacer */}
+        <div className="w-16 flex items-center justify-start" />
+
+        {/* Center: Restaurant Name & TABLE # directly on text (No card, no bg) */}
+        <div className="flex-1 flex flex-col items-center justify-center text-center min-w-0">
+          <h1 className="text-lg sm:text-xl font-black tracking-wide text-white truncate max-w-full drop-shadow-sm">
+            {restaurant?.name || 'Bawarchi Indian Cuisine'}
           </h1>
           {tableNumber ? (
-            <div className="text-xs font-black text-amber-400 tracking-widest uppercase mt-0.5">
-              TABLE #{tableNumber}
+            <div className="flex items-center justify-center gap-2 mt-0.5">
+              <span className="w-5 h-px bg-amber-400/50"></span>
+              <span className="text-xs font-black text-amber-400 tracking-[0.25em] uppercase">
+                TABLE #{tableNumber}
+              </span>
+              <span className="w-5 h-px bg-amber-400/50"></span>
             </div>
           ) : null}
         </div>
 
-        {/* Right: Language Selector Pill */}
-        <div className="w-14 flex items-center justify-end">
+        {/* Right: Clean Glass Language Selector */}
+        <div className="w-16 flex items-center justify-end">
           <button
             onClick={onOpenLanguageModal}
-            className="flex items-center space-x-1 px-2.5 py-1 text-xs font-bold rounded-full bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-800 transition shadow-xs active:scale-95"
+            className="flex items-center space-x-1.5 px-2.5 py-1 text-xs font-bold rounded-full bg-white/10 hover:bg-white/15 backdrop-blur-md text-slate-100 border border-white/15 transition active:scale-95"
             title="Change Language"
           >
-            <span className="text-xs">{flag}</span>
-            <span className="uppercase text-[10px] font-black text-amber-300">
+            <Globe className="w-3.5 h-3.5 text-amber-300" />
+            <span className="uppercase text-[10px] font-black tracking-wider text-amber-200">
               {currentLanguage?.language_code || 'EN'}
             </span>
           </button>
