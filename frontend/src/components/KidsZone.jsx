@@ -9,7 +9,15 @@ import {
   Zap,
   Award,
   ArrowLeft,
-  Play
+  Play,
+  Layers,
+  Grid3X3,
+  Disc3,
+  BrainCircuit,
+  ChevronRight,
+  Lock,
+  Trophy,
+  Gamepad2
 } from 'lucide-react';
 import { trackEvent } from '../services/api';
 
@@ -56,43 +64,56 @@ const GAME_CARDS = [
   {
     id: 'memory',
     title: 'Memory Pairs',
-    subtitle: 'Match tasty dishes',
-    reward: '+50 Win',
-    icon: '🃏',
-    border: 'border-orange-500/40 hover:border-orange-400',
-    bg: 'from-orange-500/20 to-amber-500/10'
+    subtitle: 'Match signature dishes',
+    badge: '+50 WIN',
+    Icon: Layers,
+    cardBg: 'bg-gradient-to-r from-amber-400 to-orange-400 text-slate-950',
+    subText: 'text-slate-900/80',
+    iconBox: 'bg-slate-950 text-amber-400',
+    badgeBg: 'bg-slate-950 text-amber-300 -rotate-3',
+    tilt: '-rotate-[1.2deg] hover:rotate-0'
   },
   {
     id: 'tictactoe',
     title: 'Chef Tic-Tac',
-    subtitle: 'Beat Chef Bot',
-    reward: '+30 Win',
-    icon: '❌',
-    border: 'border-purple-500/40 hover:border-purple-400',
-    bg: 'from-purple-500/20 to-indigo-500/10'
+    subtitle: 'Outsmart Chef Bot',
+    badge: '+30 WIN',
+    Icon: Grid3X3,
+    cardBg: 'bg-amber-50 text-slate-950',
+    subText: 'text-slate-600',
+    iconBox: 'bg-slate-950 text-orange-400',
+    badgeBg: 'bg-orange-500 text-white rotate-2',
+    tilt: 'rotate-[1deg] hover:rotate-0'
   },
   {
     id: 'spin',
     title: 'Lucky Spin',
-    subtitle: 'Spin & win coins',
-    reward: 'Up to +50',
-    icon: '🎡',
-    border: 'border-pink-500/40 hover:border-pink-400',
-    bg: 'from-pink-500/20 to-rose-500/10'
+    subtitle: 'Spin for bonus coins',
+    badge: 'UP TO +50',
+    Icon: Disc3,
+    cardBg: 'bg-gradient-to-r from-orange-500 to-amber-500 text-white',
+    subText: 'text-amber-100',
+    iconBox: 'bg-slate-950 text-amber-400',
+    badgeBg: 'bg-slate-950 text-amber-300 -rotate-2',
+    tilt: '-rotate-[1deg] hover:rotate-0'
   },
   {
     id: 'quiz',
     title: 'Foodie Quiz',
-    subtitle: 'Indian food trivia',
-    reward: '+20 / Q',
-    icon: '🧠',
-    border: 'border-emerald-500/40 hover:border-emerald-400',
-    bg: 'from-emerald-500/20 to-teal-500/10'
+    subtitle: 'Culinary trivia challenge',
+    badge: '+20 / Q',
+    Icon: BrainCircuit,
+    cardBg: 'bg-amber-50 text-slate-950',
+    subText: 'text-slate-600',
+    iconBox: 'bg-slate-950 text-amber-400',
+    badgeBg: 'bg-slate-950 text-amber-300 rotate-3',
+    tilt: 'rotate-[1.2deg] hover:rotate-0'
   }
 ];
 
 export function KidsZone({ restaurantId, tableId }) {
   const [activeScreen, setActiveScreen] = useState('hub'); // 'hub' | 'memory' | 'tictactoe' | 'spin' | 'quiz'
+  const [activeCardIdx, setActiveCardIdx] = useState(0);
   const [coins, setCoins] = useState(() => parseInt(localStorage.getItem('bawarchi_foodie_coins') || '20', 10));
   const [coinPopup, setCoinPopup] = useState(null);
   const [claimedTier, setClaimedTier] = useState(null);
@@ -282,7 +303,8 @@ export function KidsZone({ restaurantId, tableId }) {
     setQuizIndex((prev) => (prev + 1) % TRIVIA_QUESTIONS.length);
   };
 
-  const rewardGoal = 100;
+  const rewardGoal = coins < 50 ? 50 : coins < 100 ? 100 : 200;
+  const allRewardsUnlocked = coins >= 200;
   const rewardProgress = Math.min(100, Math.round((coins / rewardGoal) * 100));
   const currentQ = TRIVIA_QUESTIONS[quizIndex];
   const activeGameMeta = GAME_CARDS.find((g) => g.id === activeScreen);
@@ -292,116 +314,103 @@ export function KidsZone({ restaurantId, tableId }) {
   // ============================================================================
   if (activeScreen === 'hub') {
     return (
-      <div className="space-y-3.5 pb-4 animate-fadeIn">
-        {/* Hero Arcade Header */}
-        <div className="relative overflow-hidden bg-gradient-to-br from-purple-600/30 via-orange-500/20 to-amber-500/25 border border-amber-400/35 p-4 rounded-3xl shadow-xl backdrop-blur-md space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shadow-lg shadow-orange-500/30 text-xl">
-                🎮
-              </div>
-              <div>
-                <h3 className="font-black text-base tracking-wide bg-gradient-to-r from-amber-200 via-white to-purple-200 bg-clip-text text-transparent">
-                  Kids &amp; Fun Arcade
-                </h3>
-                <p className="text-[11px] text-slate-300">Play games while your food is cooking!</p>
-              </div>
-            </div>
+      <div className="space-y-4 pb-5 pt-1 animate-fadeIn">
+        {/* Bold Editorial Header + Coin Pill */}
+        <div className="flex items-start justify-between gap-3 px-1">
+          <h3 className="text-2xl font-black leading-[1.08] tracking-tight text-white">
+            What do<br />
+            you want<br />
+            to play <span className="text-amber-400 italic font-extrabold">today?</span>
+          </h3>
 
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-950/75 border border-amber-400/50 text-amber-300 text-xs font-black shrink-0 shadow-inner">
-              <Coins className="w-4 h-4 text-amber-400 animate-pulse" />
+          <div className="flex flex-col items-end gap-1.5 shrink-0 pt-1">
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 text-white text-xs font-black shadow-md shadow-orange-500/25">
+              <Coins className="w-3.5 h-3.5" />
               <span className="tabular-nums">{coins}</span>
             </div>
-          </div>
-
-          <div className="bg-slate-950/65 border border-white/10 rounded-2xl px-3.5 py-2.5 space-y-1.5">
-            <div className="flex items-center justify-between text-[11px]">
-              <span className="font-bold text-amber-300 flex items-center gap-1">
-                <Sparkles className="w-3.5 h-3.5 text-orange-400" />
-                Next Treat Goal
-              </span>
-              <span className="font-bold text-slate-200">
-                {coins >= rewardGoal ? 'Free Treat Unlocked! 🎁' : `${rewardGoal - coins} coins to Free Treat 🍮`}
-              </span>
-            </div>
-            <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-gradient-to-r from-amber-400 via-orange-500 to-emerald-400 rounded-full transition-all duration-500"
-                style={{ width: `${rewardProgress}%` }}
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* 2x2 Vibrant Game Launcher Cards */}
-        <div className="grid grid-cols-2 gap-3">
-          {GAME_CARDS.map((game) => (
-            <button
-              key={game.id}
-              type="button"
-              onClick={() => openGameScreen(game.id)}
-              className={`group relative overflow-hidden bg-gradient-to-br ${game.bg} border ${game.border} rounded-3xl p-4 text-left transition-all shadow-lg hover:scale-[1.03] active:scale-[0.97] flex flex-col justify-between min-h-[142px]`}
-            >
-              <div className="flex items-start justify-between gap-1">
-                <div className="w-11 h-11 rounded-2xl bg-slate-950/50 border border-white/15 flex items-center justify-center text-2xl shadow-sm group-hover:scale-110 transition-transform">
-                  {game.icon}
-                </div>
-                <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-slate-950/70 text-amber-300 border border-amber-400/35">
-                  {game.reward}
-                </span>
-              </div>
-
-              <div className="mt-2.5">
-                <h4 className="font-black text-sm text-white leading-tight">{game.title}</h4>
-                <p className="text-[11px] text-slate-300/90 mt-0.5">{game.subtitle}</p>
-              </div>
-
-              <div className="mt-2.5 inline-flex items-center gap-1.5 text-[11px] font-black text-amber-300">
-                <span className="px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/35 inline-flex items-center gap-1 group-hover:bg-amber-500 group-hover:text-slate-950 transition-colors">
-                  <Play className="w-3 h-3 fill-current" />
-                  <span>Play</span>
-                </span>
-              </div>
-            </button>
-          ))}
-        </div>
-
-        {/* Earn & Eat Rewards */}
-        <div className="bg-white/[0.04] backdrop-blur-md p-3.5 rounded-3xl border border-amber-500/20 space-y-2.5">
-          <div className="flex items-center justify-between px-0.5">
-            <span className="text-xs font-black text-amber-200 flex items-center gap-1.5">
-              <Award className="w-4 h-4 text-amber-400" />
-              <span>Earn &amp; Eat Rewards</span>
+            <span className="text-[10px] font-semibold text-slate-400 tabular-nums">
+              {allRewardsUnlocked ? 'All Unlocked!' : `${rewardGoal - coins} to next`}
             </span>
-            <span className="text-[10px] text-slate-400">Tap unlocked reward</span>
+          </div>
+        </div>
+
+        {/* 4 Bold High-Contrast Stacked Game Cards */}
+        <div className="space-y-3 px-0.5">
+          {GAME_CARDS.map((game) => {
+            const IconComp = game.Icon;
+            return (
+              <button
+                key={game.id}
+                type="button"
+                onClick={() => openGameScreen(game.id)}
+                className={`w-full ${game.cardBg} ${game.tilt} rounded-3xl px-4 py-3.5 flex items-center justify-between gap-3 shadow-xl transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] text-left`}
+              >
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className={`w-11 h-11 rounded-full ${game.iconBox} flex items-center justify-center shrink-0 shadow-sm`}>
+                    <IconComp className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <h4 className="font-black text-base leading-tight tracking-tight truncate">
+                      {game.title}
+                    </h4>
+                    <p className={`text-xs font-medium mt-0.5 truncate ${game.subText}`}>
+                      {game.subtitle}
+                    </p>
+                  </div>
+                </div>
+
+                <span className={`px-2.5 py-1 rounded-lg text-[10px] font-black tracking-wide shrink-0 shadow-sm ${game.badgeBg}`}>
+                  {game.badge}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Compact Dining Rewards Strip */}
+        <div className="bg-white/5 border border-white/10 p-3.5 rounded-2xl space-y-2.5">
+          <div className="flex items-center justify-between px-0.5">
+            <span className="text-xs font-bold text-white flex items-center gap-1.5">
+              <Trophy className="w-4 h-4 text-amber-400" />
+              <span>Dining Rewards</span>
+            </span>
+            <span className="text-[10px] font-semibold text-amber-300 tabular-nums">
+              {allRewardsUnlocked ? `${coins} coins • Max Tier` : `${coins} / ${rewardGoal} coins`}
+            </span>
           </div>
 
           <div className="grid grid-cols-3 gap-2">
             {[
-              { target: 50, title: 'Chef High-Five', icon: '⭐' },
-              { target: 100, title: 'Free Sweet Treat', icon: '🍮' },
-              { target: 200, title: '10% Off Dessert', icon: '🥭' }
+              { target: 50, title: 'Chef High-Five', Icon: Award },
+              { target: 100, title: 'Free Dessert', Icon: Gift },
+              { target: 200, title: '10% Off Sweet', Icon: Sparkles }
             ].map((tier) => {
               const unlocked = coins >= tier.target;
               const isClaimed = claimedTier === tier.target;
+              const TierIcon = tier.Icon;
               return (
                 <button
                   key={tier.target}
                   type="button"
                   disabled={!unlocked}
                   onClick={() => setClaimedTier(tier.target)}
-                  className={`p-2.5 rounded-2xl border text-center transition ${
+                  className={`p-2.5 rounded-xl border text-left transition flex flex-col justify-between gap-1.5 ${
                     isClaimed
                       ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
                       : unlocked
-                      ? 'bg-amber-500/15 border-amber-400/50 hover:border-amber-300 text-white shadow-sm'
-                      : 'bg-white/[0.02] border-white/10 text-slate-500 opacity-70'
+                      ? 'bg-amber-500/15 border-amber-400/50 hover:bg-amber-500/25 text-white'
+                      : 'bg-slate-900/70 border-white/10 text-slate-500'
                   }`}
                 >
-                  <div className="text-xl leading-none">{tier.icon}</div>
-                  <div className="text-[10px] font-black leading-tight mt-1.5">{tier.title}</div>
-                  <div className="text-[9px] font-bold text-amber-300 mt-0.5">
-                    {isClaimed ? 'Claimed ✓' : unlocked ? 'Tap to Claim' : `${tier.target} Coins`}
+                  <div className="flex items-center justify-between">
+                    <TierIcon className={`w-4 h-4 ${isClaimed ? 'text-emerald-400' : unlocked ? 'text-amber-400' : 'text-slate-600'}`} />
+                    {!unlocked && <Lock className="w-3 h-3 text-slate-600" />}
+                  </div>
+                  <div>
+                    <div className="text-[11px] font-bold leading-tight">{tier.title}</div>
+                    <div className={`text-[9px] font-semibold mt-0.5 ${isClaimed ? 'text-emerald-300' : unlocked ? 'text-amber-300' : 'text-slate-500'}`}>
+                      {isClaimed ? 'Claimed' : unlocked ? 'Tap to claim' : `${tier.target} coins`}
+                    </div>
                   </div>
                 </button>
               );
@@ -409,9 +418,9 @@ export function KidsZone({ restaurantId, tableId }) {
           </div>
 
           {claimedTier && (
-            <div className="p-2.5 rounded-2xl bg-emerald-500/15 border border-emerald-400/40 text-center text-[11px] font-bold text-emerald-200 flex items-center justify-center gap-1.5 animate-fadeIn">
-              <Gift className="w-3.5 h-3.5 text-emerald-300" />
-              <span>Code: <strong className="text-white">BAWARCHI-{claimedTier}</strong> (Show Waiter Venky!)</span>
+            <div className="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-center text-[11px] font-semibold text-emerald-200 flex items-center justify-center gap-2 animate-fadeIn">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span>Voucher <strong className="text-white font-bold">BAWARCHI-{claimedTier}</strong> — Show to waiter at Table {tableId || '1'}</span>
             </div>
           )}
         </div>
@@ -422,26 +431,29 @@ export function KidsZone({ restaurantId, tableId }) {
   // ============================================================================
   // DEDICATED GAME SCREENS (1 SCREEN PER GAME)
   // ============================================================================
+  const ActiveGameIcon = activeGameMeta?.Icon || Gamepad2;
   return (
-    <div className="space-y-3 pb-2">
+    <div className="space-y-3.5 pb-4 animate-fadeIn">
       {/* Dedicated Game Top Navigation Bar */}
-      <div className="bg-white/[0.05] backdrop-blur-md border border-amber-500/25 px-3.5 py-2.5 rounded-2xl flex items-center justify-between gap-2 shadow-lg">
+      <div className="bg-slate-900/90 backdrop-blur-md border border-white/10 px-3.5 py-2.5 rounded-2xl flex items-center justify-between gap-2 shadow-lg">
         <button
           type="button"
           onClick={() => setActiveScreen('hub')}
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold text-white transition"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-white transition"
         >
-          <ArrowLeft className="w-3.5 h-3.5" />
+          <ArrowLeft className="w-3.5 h-3.5 text-amber-400" />
           <span>Games</span>
         </button>
 
-        <div className="flex items-center gap-1.5 min-w-0">
-          <span className="text-base">{activeGameMeta?.icon}</span>
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-7 h-7 rounded-lg bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-amber-400 shrink-0">
+            <ActiveGameIcon className="w-4 h-4" />
+          </div>
           <h3 className="font-black text-sm text-white truncate">{activeGameMeta?.title}</h3>
         </div>
 
-        <div className="relative flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs font-black shrink-0">
-          <Coins className="w-3.5 h-3.5 text-amber-300" />
+        <div className="relative flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 text-white text-xs font-black shrink-0 shadow-sm">
+          <Coins className="w-3.5 h-3.5" />
           <span className="tabular-nums">{coins}</span>
           {coinPopup && (
             <span className="absolute -top-4 right-0 text-[11px] font-black text-emerald-300 animate-bounce drop-shadow">
@@ -453,28 +465,28 @@ export function KidsZone({ restaurantId, tableId }) {
 
       {/* GAME SCREEN 1: MEMORY PAIRS */}
       {activeScreen === 'memory' && (
-        <div className="bg-white/[0.04] backdrop-blur-md p-4 rounded-2xl border border-orange-500/30 shadow-xl text-center space-y-4">
+        <div className="bg-slate-900/80 backdrop-blur-md p-4 rounded-3xl border border-white/10 shadow-xl text-center space-y-4">
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-2">
               <span className="font-bold text-slate-300">
-                Moves: <strong className="text-amber-300">{moves}</strong>
+                Moves: <strong className="text-amber-400">{moves}</strong>
               </span>
-              <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+              <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30">
                 +10 / pair • +50 win
               </span>
             </div>
             <button
               onClick={initMemoryGame}
-              className="flex items-center space-x-1 text-xs font-bold text-amber-200 bg-white/10 hover:bg-white/15 border border-white/15 px-3 py-1.5 rounded-xl transition"
+              className="flex items-center space-x-1 text-xs font-bold text-amber-200 bg-white/5 hover:bg-white/10 border border-white/10 px-3 py-1.5 rounded-xl transition"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <RotateCcw className="w-3.5 h-3.5 text-amber-400" />
               <span>Reset</span>
             </button>
           </div>
 
           {gameWon ? (
             <div className="py-8 bg-gradient-to-br from-amber-500/15 to-emerald-500/15 border border-amber-400/40 rounded-2xl p-5 space-y-2.5">
-              <span className="text-5xl block">🏆</span>
+              <Trophy className="w-12 h-12 text-amber-400 mx-auto" />
               <h4 className="text-lg font-black text-amber-300">Super Bawarchi Chef!</h4>
               <p className="text-xs text-slate-200">
                 Matched all dishes in {moves} moves! You earned <strong className="text-amber-300">+50 Coins</strong>!
@@ -487,7 +499,7 @@ export function KidsZone({ restaurantId, tableId }) {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-4 gap-3 max-w-[300px] mx-auto py-2">
+            <div className="grid grid-cols-4 gap-2.5 max-w-[300px] mx-auto py-2">
               {cards.map((card, idx) => {
                 const isFlipped = flipped.includes(idx) || matched.includes(idx);
                 const isMatched = matched.includes(idx);
@@ -496,18 +508,18 @@ export function KidsZone({ restaurantId, tableId }) {
                   <button
                     key={card.id}
                     onClick={() => handleCardClick(idx)}
-                    className={`h-16 rounded-xl text-2xl flex items-center justify-center transition-all duration-200 ${
+                    className={`h-16 rounded-2xl text-2xl flex items-center justify-center transition-all duration-200 ${
                       isMatched
                         ? 'bg-emerald-500/20 border-2 border-emerald-400 scale-95 shadow-[0_0_12px_rgba(16,185,129,0.25)]'
                         : isFlipped
-                        ? 'bg-amber-500/25 border-2 border-amber-300 scale-100 shadow-lg'
-                        : 'bg-gradient-to-br from-orange-500/85 to-amber-600/85 hover:from-orange-400 hover:to-amber-500 border border-amber-300/60 text-white shadow-md hover:scale-105 active:scale-95'
+                        ? 'bg-amber-50 border-2 border-amber-400 scale-100 shadow-lg'
+                        : 'bg-gradient-to-br from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 shadow-md hover:scale-105 active:scale-95'
                     }`}
                   >
                     {isFlipped ? (
                       card.emoji
                     ) : (
-                      <span className="text-lg font-black text-amber-100 drop-shadow">?</span>
+                      <span className="text-lg font-black text-slate-950/80">?</span>
                     )}
                   </button>
                 );
@@ -519,25 +531,25 @@ export function KidsZone({ restaurantId, tableId }) {
 
       {/* GAME SCREEN 2: TIC-TAC-TOE */}
       {activeScreen === 'tictactoe' && (
-        <div className="bg-white/[0.04] backdrop-blur-md p-4 rounded-2xl border border-purple-500/30 shadow-xl text-center space-y-4">
+        <div className="bg-slate-900/80 backdrop-blur-md p-4 rounded-3xl border border-white/10 shadow-xl text-center space-y-4">
           <div className="flex items-center justify-between text-xs">
             <span className="font-bold text-slate-200">You (🍛) vs Chef Bot (🤖)</span>
             <button
               onClick={resetTicTacToe}
-              className="flex items-center space-x-1 text-xs font-bold text-amber-200 bg-white/10 hover:bg-white/15 border border-white/15 px-3 py-1.5 rounded-xl transition"
+              className="flex items-center space-x-1 text-xs font-bold text-amber-200 bg-white/5 hover:bg-white/10 border border-white/10 px-3 py-1.5 rounded-xl transition"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <RotateCcw className="w-3.5 h-3.5 text-amber-400" />
               <span>Reset</span>
             </button>
           </div>
 
           {winner && (
-            <div className="py-2 px-3 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-200 font-black text-xs">
+            <div className="py-2.5 px-3 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-200 font-black text-xs">
               {winner === 'Tie'
                 ? "It's a Delicious Tie!"
                 : winner === '🍛'
-                ? '🏆 You Won! +30 Foodie Coins!'
-                : '🤖 Chef Bot won! Try again!'}
+                ? 'You Won! +30 Foodie Coins!'
+                : 'Chef Bot won! Try again!'}
             </div>
           )}
 
@@ -546,7 +558,11 @@ export function KidsZone({ restaurantId, tableId }) {
               <button
                 key={idx}
                 onClick={() => handleSquareClick(idx)}
-                className="w-18 h-18 h-[72px] rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-purple-400/35 hover:border-amber-400 text-3xl font-bold flex items-center justify-center transition shadow-md"
+                className={`h-[72px] rounded-2xl border text-3xl font-bold flex items-center justify-center transition shadow-md ${
+                  cell
+                    ? 'bg-amber-50 border-amber-400 text-slate-950'
+                    : 'bg-slate-950/70 hover:bg-slate-950 border-white/15 hover:border-amber-400'
+                }`}
               >
                 {cell}
               </button>
@@ -557,22 +573,22 @@ export function KidsZone({ restaurantId, tableId }) {
 
       {/* GAME SCREEN 3: LUCKY SPIN WHEEL */}
       {activeScreen === 'spin' && (
-        <div className="bg-white/[0.04] backdrop-blur-md p-5 rounded-2xl border border-pink-500/30 shadow-xl text-center space-y-5">
+        <div className="bg-slate-900/80 backdrop-blur-md p-5 rounded-3xl border border-white/10 shadow-xl text-center space-y-5">
           <div className="flex items-center justify-between text-xs">
             <span className="font-bold text-slate-200 flex items-center gap-1.5">
               <Zap className="w-4 h-4 text-amber-400" />
               <span>Spin the Bawarchi Wheel</span>
             </span>
-            <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+            <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30">
               Up to +50 Coins!
             </span>
           </div>
 
           <div className="relative w-52 h-52 mx-auto flex items-center justify-center">
-            <div className="absolute -top-2.5 left-1/2 -translate-x-1/2 z-20 w-0 h-0 border-l-[10px] border-r-[10px] border-t-[18px] border-l-transparent border-r-transparent border-t-amber-300 drop-shadow-md" />
+            <div className="absolute -top-2.5 left-1/2 -translate-x-1/2 z-20 w-0 h-0 border-l-[10px] border-r-[10px] border-t-[18px] border-l-transparent border-r-transparent border-t-amber-400 drop-shadow-md" />
 
             <div
-              className="w-48 h-48 rounded-full border-4 border-amber-300/80 shadow-[0_0_30px_rgba(245,158,11,0.3)] relative overflow-hidden"
+              className="w-48 h-48 rounded-full border-4 border-amber-400/80 shadow-[0_0_30px_rgba(245,158,11,0.3)] relative overflow-hidden"
               style={{
                 transform: `rotate(${wheelRotation}deg)`,
                 transition: 'transform 3s cubic-bezier(0.17, 0.67, 0.12, 0.99)',
@@ -595,15 +611,15 @@ export function KidsZone({ restaurantId, tableId }) {
                   </div>
                 );
               })}
-              <div className="absolute inset-0 m-auto w-12 h-12 rounded-full bg-slate-950 border-2 border-amber-300 flex items-center justify-center text-base shadow-inner">
-                🎡
+              <div className="absolute inset-0 m-auto w-12 h-12 rounded-full bg-slate-950 border-2 border-amber-400 flex items-center justify-center text-amber-400 shadow-inner">
+                <Disc3 className="w-5 h-5" />
               </div>
             </div>
           </div>
 
           {spinResult && (
-            <div className="py-2 px-3 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-black text-xs">
-              🎉 You won {spinResult.label}!
+            <div className="py-2 px-3 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 font-black text-xs">
+              You won {spinResult.label}!
             </div>
           )}
 
@@ -611,22 +627,23 @@ export function KidsZone({ restaurantId, tableId }) {
             type="button"
             onClick={handleSpin}
             disabled={isSpinning}
-            className="w-full py-3 rounded-xl font-black text-xs bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-white shadow-lg shadow-orange-500/25 transition disabled:opacity-60"
+            className="w-full py-3 rounded-2xl font-black text-xs bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-white shadow-lg shadow-orange-500/25 transition disabled:opacity-60 flex items-center justify-center gap-1.5"
           >
-            {isSpinning ? 'Spinning...' : '🎡 Spin to Earn Coins!'}
+            <Zap className="w-4 h-4" />
+            <span>{isSpinning ? 'Spinning...' : 'Spin to Earn Coins!'}</span>
           </button>
         </div>
       )}
 
       {/* GAME SCREEN 4: INDIAN FOOD TRIVIA QUIZ */}
       {activeScreen === 'quiz' && (
-        <div className="bg-white/[0.04] backdrop-blur-md p-4 rounded-2xl border border-emerald-500/30 shadow-xl space-y-3.5">
+        <div className="bg-slate-900/80 backdrop-blur-md p-4 rounded-3xl border border-white/10 shadow-xl space-y-3.5">
           <div className="flex items-center justify-between text-xs">
             <span className="font-bold text-slate-200 flex items-center gap-1.5">
-              <HelpCircle className="w-4 h-4 text-emerald-400" />
+              <HelpCircle className="w-4 h-4 text-amber-400" />
               <span>Question {quizIndex + 1} of {TRIVIA_QUESTIONS.length}</span>
             </span>
-            <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+            <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30">
               +20 Coins / right answer
             </span>
           </div>
@@ -637,7 +654,7 @@ export function KidsZone({ restaurantId, tableId }) {
             {currentQ.options.map((opt, idx) => {
               const isSelected = selectedOption === idx;
               const isCorrect = idx === currentQ.answer;
-              let btnStyle = 'bg-white/[0.06] hover:bg-white/[0.12] border-white/15 text-slate-200';
+              let btnStyle = 'bg-slate-950/70 hover:bg-slate-950 border-white/10 hover:border-amber-400/50 text-slate-200';
               if (selectedOption !== null) {
                 if (isCorrect) {
                   btnStyle = 'bg-emerald-500/25 border-emerald-400 text-emerald-200';

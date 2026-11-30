@@ -119,10 +119,10 @@ export function CustomerDiningView({ restaurantId, tableNumber, onOpenLanguageMo
   }
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden text-white relative">
+    <div className="flex-1 min-h-0 flex flex-col h-full overflow-hidden text-white relative">
       
       {/* Scrollable Viewport Content */}
-      <div className="flex-1 overflow-y-auto px-3 py-2 flex flex-col">
+      <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-3 py-2 flex flex-col">
         {activeTab === 'assistant' && (
           <VoiceAssistant
             restaurantId={restaurantId}
@@ -193,7 +193,7 @@ export function CustomerDiningView({ restaurantId, tableNumber, onOpenLanguageMo
       />
 
       {/* Bottom Floating Navigation Dock: AI Voice Waiter in the CENTER */}
-      <nav className="shrink-0 z-40 bg-slate-950/95 backdrop-blur-xl border-t border-amber-500/20 pt-1.5 pb-2.5 shadow-[0_-10px_25px_rgba(0,0,0,0.6)]">
+      <nav className="shrink-0 z-40 bg-slate-950/95 backdrop-blur-xl border-t border-amber-500/20 pt-1.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] shadow-[0_-10px_25px_rgba(0,0,0,0.6)]">
         <div className="flex items-center justify-around px-2 relative">
           
           {/* 1. Left 1: Menu */}

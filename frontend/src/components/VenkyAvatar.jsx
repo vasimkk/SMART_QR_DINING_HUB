@@ -20,7 +20,7 @@ export function VenkyAvatar({
   const isSmall = size === 'sm';
   const sizeClasses = isSmall
     ? 'w-10 h-10 rounded-full overflow-hidden shrink-0 border border-amber-500/40 bg-slate-900'
-    : 'w-72 h-80 sm:w-80 sm:h-88';
+    : 'w-56 h-64 sm:w-72 sm:h-80 max-h-[42dvh]';
 
   useEffect(() => {
     if (isSmall || !mountRef.current) return;
