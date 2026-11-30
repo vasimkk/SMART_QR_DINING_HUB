@@ -28,6 +28,7 @@ export function VoiceAssistant({
   const [isLoading, setIsLoading] = useState(false);
   const [lastUserText, setLastUserText] = useState('');
   const [lastReply, setLastReply] = useState('');
+  const [typedReply, setTypedReply] = useState('');
   const [latestDishes, setLatestDishes] = useState([]);
   const [orderFlow, setOrderFlow] = useState(null); // null | { step: 'awaiting_quantity', dish } | { step: 'awaiting_confirmation' }
   const [lastSuggestedDish, setLastSuggestedDish] = useState(null);
@@ -75,6 +76,27 @@ export function VoiceAssistant({
     }, 500);
     return () => clearTimeout(timer);
   }, [languageCode, ttsEnabled]);
+
+  // Smooth writing (typewriter) animation for Venky's spoken reply
+  useEffect(() => {
+    if (!lastReply) {
+      setTypedReply('');
+      return;
+    }
+    setTypedReply('');
+    let idx = 0;
+    const step = Math.max(1, Math.ceil(lastReply.length / 90));
+    const timer = setInterval(() => {
+      idx += step;
+      if (idx >= lastReply.length) {
+        setTypedReply(lastReply);
+        clearInterval(timer);
+      } else {
+        setTypedReply(lastReply.slice(0, idx));
+      }
+    }, 24);
+    return () => clearInterval(timer);
+  }, [lastReply]);
 
   // Helper to show & speak Venky's reply in sync with audio playback
   const replyAsVenky = (text, dishes = []) => {
@@ -391,16 +413,16 @@ export function VoiceAssistant({
           </div>
         )}
 
-        {/* What the guest is saying / just said (Voice Transcript) */}
+        {/* What the guest is saying / just said (directly on background, no card) */}
         {(isListening || lastUserText) && (
-          <div className="w-full max-w-[340px] mt-1 px-3.5 py-2 rounded-2xl bg-gradient-to-r from-orange-500/20 to-amber-500/20 border border-amber-400/35 text-center shadow-sm">
+          <div className="w-full max-w-[340px] mt-1 px-2 text-center animate-fadeIn">
             {isListening ? (
-              <p className="text-xs text-emerald-300 italic inline-flex items-center justify-center gap-2">
+              <p className="text-xs sm:text-sm text-emerald-300 italic inline-flex items-center justify-center gap-2 drop-shadow-sm">
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0" />
                 <span>{interimText ? `"${interimText}..."` : 'Listening... speak now'}</span>
               </p>
             ) : (
-              <p className="text-xs text-amber-100 font-medium">
+              <p className="text-xs sm:text-sm text-amber-200/90 font-medium drop-shadow-sm">
                 <span className="text-amber-400 font-bold">You: </span>"{lastUserText}"
               </p>
             )}
@@ -409,22 +431,27 @@ export function VoiceAssistant({
 
         {/* Mic Error Hint (if mic blocked or no speech heard) */}
         {speechError && !isListening && (
-          <div className="w-full max-w-[340px] mt-1.5 px-3 py-1.5 rounded-xl bg-rose-500/15 border border-rose-400/30 text-[11px] text-rose-200 text-center">
+          <p className="w-full max-w-[340px] mt-1 px-2 text-[11px] text-rose-300 text-center animate-fadeIn">
             {speechError}
-          </div>
+          </p>
         )}
 
-        {/* Venky's Live Status / Spoken Reply */}
+        {/* Venky's Live Status / Typewriter Reply (directly on background, no card) */}
         {(isLoading || lastReply) && (
-          <div className="w-full max-w-[340px] mt-1.5 px-3.5 py-2.5 rounded-2xl bg-white/8 backdrop-blur-xl border border-white/15 text-center shadow-lg">
-            <p className="text-xs text-slate-100 leading-relaxed whitespace-pre-line max-h-28 overflow-y-auto no-scrollbar">
+          <div className="w-full max-w-[350px] mt-1.5 px-2 text-center">
+            <p className="text-xs sm:text-sm text-slate-100 leading-relaxed whitespace-pre-line max-h-28 overflow-y-auto no-scrollbar drop-shadow-sm">
               {isLoading ? (
-                <span className="inline-flex items-center gap-1.5 text-amber-300 font-semibold">
+                <span className="inline-flex items-center gap-1.5 text-amber-300 font-semibold animate-pulse">
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Checking today's kitchen menu...</span>
+                  <span>Venky is thinking...</span>
                 </span>
               ) : (
-                lastReply
+                <>
+                  <span>{typedReply}</span>
+                  {typedReply.length < lastReply.length && (
+                    <span className="inline-block w-0.5 h-3.5 bg-amber-400 ml-0.5 align-middle animate-pulse" />
+                  )}
+                </>
               )}
             </p>
           </div>

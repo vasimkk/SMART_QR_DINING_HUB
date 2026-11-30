@@ -4,18 +4,15 @@ import {
   BookOpen,
   Gamepad2,
   Tag,
-  Star,
   Mic,
   MicOff,
-  MoreVertical,
-  Volume2,
-  VolumeX
+  MoreVertical
 } from 'lucide-react';
 import { VoiceAssistant } from '../components/VoiceAssistant';
 import { MenuCatalog } from '../components/MenuCatalog';
 import { KidsZone } from '../components/KidsZone';
 import { OffersView } from '../components/OffersView';
-import { ReviewModal } from '../components/ReviewModal';
+import { MoreView } from '../components/MoreView';
 import { LanguageModal } from '../components/LanguageModal';
 import { CartSummary } from '../components/CartSummary';
 import {
@@ -35,8 +32,6 @@ export function CustomerDiningView({ restaurantId, tableNumber, onOpenLanguageMo
   const [activeTab, setActiveTab] = useState('assistant'); // 'menu', 'kids', 'assistant', 'offers', 'review'
   const [sessionToken, setSessionToken] = useState(null);
   const [cartItems, setCartItems] = useState([]);
-  const [isReviewOpen, setIsReviewOpen] = useState(false);
-  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
   const [ttsEnabled, setTtsEnabled] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
   const [assistantVoiceState, setAssistantVoiceState] = useState({ isListening: false, isSpeaking: false });
@@ -167,6 +162,15 @@ export function CustomerDiningView({ restaurantId, tableNumber, onOpenLanguageMo
             tableId={tableNumber}
           />
         )}
+
+        {activeTab === 'more' && (
+          <MoreView
+            restaurant={restaurant}
+            tableId={tableNumber}
+            ttsEnabled={ttsEnabled}
+            onToggleTts={() => setTtsEnabled((prev) => !prev)}
+          />
+        )}
       </div>
 
       {/* Cart Summary Drawer Pill */}
@@ -186,14 +190,6 @@ export function CustomerDiningView({ restaurantId, tableNumber, onOpenLanguageMo
         languages={languages}
         selectedCode={currentLanguageCode}
         onSelectLanguage={(code) => setCurrentLanguageCode(code)}
-      />
-
-      {/* Review Modal */}
-      <ReviewModal
-        isOpen={isReviewOpen}
-        onClose={() => setIsReviewOpen(false)}
-        restaurant={restaurant}
-        tableId={tableNumber}
       />
 
       {/* Bottom Floating Navigation Dock: AI Voice Waiter in the CENTER */}
@@ -232,37 +228,50 @@ export function CustomerDiningView({ restaurantId, tableNumber, onOpenLanguageMo
             )}
           </button>
 
-          {/* 3. CENTER: Waiter Venky Mic (Elevated Circular Hero Button) */}
+          {/* 3. CENTER: Waiter Venky Mic (Elevated Circular Hero Button with Talk Animation) */}
           <div className="relative -mt-6 flex flex-col items-center">
-            <button
-              onClick={() => {
-                if (activeTab === 'assistant') {
-                  micToggleRef.current?.();
-                } else {
-                  handleTabChange('assistant');
+            <div className="relative flex items-center justify-center">
+              {/* Animated outer pulse ring so customers immediately see they can tap to talk */}
+              <span
+                className={`absolute inset-0 rounded-full pointer-events-none ${
+                  activeTab === 'assistant' && assistantVoiceState.isListening
+                    ? 'bg-emerald-400/45 animate-ping'
+                    : activeTab === 'assistant' && assistantVoiceState.isSpeaking
+                      ? 'bg-amber-400/45 animate-ping'
+                      : 'bg-orange-400/30 animate-ping'
+                }`}
+                style={{ animationDuration: activeTab === 'assistant' && assistantVoiceState.isListening ? '1.1s' : '2.2s' }}
+              />
+              <button
+                onClick={() => {
+                  if (activeTab === 'assistant') {
+                    micToggleRef.current?.();
+                  } else {
+                    handleTabChange('assistant');
+                  }
+                }}
+                className={`relative w-14 h-14 rounded-full overflow-hidden shadow-xl ring-4 ring-slate-950 transition-all duration-300 transform active:scale-95 flex items-center justify-center ${
+                  activeTab === 'assistant' && assistantVoiceState.isListening
+                    ? 'bg-emerald-500 text-white shadow-emerald-500/50 scale-110'
+                    : activeTab === 'assistant'
+                      ? 'bg-gradient-to-tr from-orange-600 via-amber-500 to-amber-400 text-white shadow-orange-600/50 scale-105'
+                      : 'bg-slate-800 text-slate-300 hover:scale-105 hover:text-white'
+                }`}
+                title={
+                  activeTab === 'assistant' && assistantVoiceState.isListening
+                    ? 'Stop listening'
+                    : activeTab === 'assistant' && assistantVoiceState.isSpeaking
+                      ? 'Stop Venky speaking'
+                      : 'Tap to talk with Venky'
                 }
-              }}
-              className={`w-14 h-14 rounded-full overflow-hidden shadow-xl ring-4 ring-slate-950 transition-all duration-300 transform active:scale-95 flex items-center justify-center ${
-                activeTab === 'assistant' && assistantVoiceState.isListening
-                  ? 'bg-emerald-500 text-white shadow-emerald-500/50 scale-110 animate-pulse'
-                  : activeTab === 'assistant'
-                    ? 'bg-gradient-to-tr from-orange-600 via-amber-500 to-amber-400 text-white shadow-orange-600/50 scale-105'
-                    : 'bg-slate-800 text-slate-300 hover:scale-105 hover:text-white'
-              }`}
-              title={
-                activeTab === 'assistant' && assistantVoiceState.isListening
-                  ? 'Stop listening'
-                  : activeTab === 'assistant' && assistantVoiceState.isSpeaking
-                    ? 'Stop Venky speaking'
-                    : 'Talk to Venky'
-              }
-            >
-              {activeTab === 'assistant' && assistantVoiceState.isListening ? (
-                <MicOff className="w-6 h-6" />
-              ) : (
-                <Mic className="w-6 h-6" />
-              )}
-            </button>
+              >
+                {activeTab === 'assistant' && assistantVoiceState.isListening ? (
+                  <MicOff className="w-6 h-6 animate-pulse" />
+                ) : (
+                  <Mic className="w-6 h-6 animate-pulse" />
+                )}
+              </button>
+            </div>
             <span
               className={`text-[10px] font-black tracking-tight mt-1 ${
                 activeTab === 'assistant' && assistantVoiceState.isListening
@@ -272,7 +281,11 @@ export function CustomerDiningView({ restaurantId, tableNumber, onOpenLanguageMo
                     : 'text-slate-400'
               }`}
             >
-              {activeTab === 'assistant' && assistantVoiceState.isListening ? 'Listening' : 'Venky'}
+              {activeTab === 'assistant' && assistantVoiceState.isListening
+                ? 'Listening...'
+                : activeTab === 'assistant' && assistantVoiceState.isSpeaking
+                  ? 'Speaking...'
+                  : 'Tap to Talk'}
             </span>
           </div>
 
@@ -292,64 +305,22 @@ export function CustomerDiningView({ restaurantId, tableNumber, onOpenLanguageMo
             )}
           </button>
 
-          {/* 5. Right 2: More Options (Three Dots) */}
-          <div className="relative">
-            <button
-              onClick={() => setIsMoreMenuOpen((prev) => !prev)}
-              className={`flex flex-col items-center py-1 px-2.5 rounded-2xl transition-all ${
-                isMoreMenuOpen
-                  ? 'text-amber-300 font-black scale-105'
-                  : 'text-slate-400 hover:text-amber-300'
-              }`}
-              title="More Options"
-            >
-              <MoreVertical className="w-5 h-5 mb-0.5" />
-              <span className="text-[10px] tracking-tight">More</span>
-            </button>
-
-            {isMoreMenuOpen && (
-              <>
-                <div
-                  className="fixed inset-0 z-30"
-                  onClick={() => setIsMoreMenuOpen(false)}
-                />
-                <div className="absolute right-0 bottom-14 w-48 bg-slate-950/95 border border-slate-800 rounded-2xl shadow-2xl py-1.5 z-40 backdrop-blur-md">
-                  <button
-                    onClick={() => {
-                      setIsMoreMenuOpen(false);
-                      setIsReviewOpen(true);
-                    }}
-                    className="w-full px-3.5 py-2.5 text-left text-xs font-semibold flex items-center gap-2.5 text-slate-200 hover:bg-slate-900 transition"
-                  >
-                    <Star className="w-4 h-4 text-amber-400" />
-                    <span>Leave a Review</span>
-                  </button>
-
-                  <button
-                    onClick={() => {
-                      setTtsEnabled((prev) => !prev);
-                      setIsMoreMenuOpen(false);
-                    }}
-                    className="w-full px-3.5 py-2.5 text-left text-xs font-semibold flex items-center justify-between hover:bg-slate-900 transition border-t border-slate-800/80"
-                  >
-                    <span className="flex items-center gap-2.5 text-slate-200">
-                      {ttsEnabled ? (
-                        <Volume2 className="w-4 h-4 text-amber-400" />
-                      ) : (
-                        <VolumeX className="w-4 h-4 text-slate-500" />
-                      )}
-                      <span>Waiter Voice</span>
-                    </span>
-                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                      ttsEnabled ? 'bg-amber-500/20 text-amber-300' : 'bg-slate-800 text-slate-400'
-                    }`}>
-                      {ttsEnabled ? 'On' : 'Muted'}
-                    </span>
-                  </button>
-                </div>
-              </>
+          {/* 5. Right 2: More Page */}
+          <button
+            onClick={() => handleTabChange('more')}
+            className={`flex flex-col items-center py-1 px-2.5 rounded-2xl transition-all ${
+              activeTab === 'more'
+                ? 'text-amber-300 font-black scale-105'
+                : 'text-slate-400 hover:text-amber-300'
+            }`}
+            title="More Options"
+          >
+            <MoreVertical className={`w-5 h-5 mb-0.5 ${activeTab === 'more' ? 'stroke-[2.5] text-amber-300' : ''}`} />
+            <span className="text-[10px] tracking-tight">More</span>
+            {activeTab === 'more' && (
+              <span className="w-1 h-1 rounded-full bg-amber-300 mt-0.5 shadow-xs shadow-amber-300"></span>
             )}
-          </div>
+          </button>
 
         </div>
       </nav>
