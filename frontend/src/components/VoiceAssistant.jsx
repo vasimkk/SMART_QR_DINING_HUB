@@ -1,11 +1,10 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Sparkles,
   Flame,
   Leaf,
   PlusCircle,
   CheckCircle2,
-  Send,
   Loader2
 } from 'lucide-react';
 import { useSpeech } from '../hooks/useSpeech';
@@ -27,12 +26,11 @@ export function VoiceAssistant({
   onVoiceStateChange
 }) {
   const [isLoading, setIsLoading] = useState(false);
-  const [messages, setMessages] = useState([]);
-  const [textInput, setTextInput] = useState('');
+  const [lastReply, setLastReply] = useState('');
+  const [latestDishes, setLatestDishes] = useState([]);
   const [orderFlow, setOrderFlow] = useState(null); // null | { step: 'awaiting_quantity', dish } | { step: 'awaiting_confirmation' }
   const [lastSuggestedDish, setLastSuggestedDish] = useState(null);
   const [hasSpokenWelcome, setHasSpokenWelcome] = useState(false);
-  const messagesEndRef = useRef(null);
 
   const welcomeEn = "Hello! I am Venky, your personal waiter for today. It is my absolute pleasure to serve your table. What can I get started for you today? Any drinks, appetizers, or can I recommend our chef's special?";
   const welcomeHi = "नमस्ते! मैं आपकी टेबल का वेटर वेंकी हूँ। आज आपकी सेवा करने में मुझे बहुत खुशी होगी। आप क्या लेना पसंद करेंगे? क्या मैं आपके लिए कुछ खास सुझाव दूँ?";
@@ -75,14 +73,10 @@ export function VoiceAssistant({
     return () => clearTimeout(timer);
   }, [languageCode, ttsEnabled]);
 
-  // Auto-scroll chat to latest message
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, interimText, isLoading]);
-
-  // Helper to post and speak Venky's reply
-  const replyAsVenky = (text) => {
-    setMessages((prev) => [...prev, { id: `${Date.now()}-venky`, role: 'assistant', text }]);
+  // Helper to show & speak Venky's reply
+  const replyAsVenky = (text, dishes = []) => {
+    setLastReply(text);
+    setLatestDishes(dishes);
     if (ttsEnabled) {
       speak(text, languageCode);
     }
@@ -179,12 +173,10 @@ export function VoiceAssistant({
     return matched;
   };
 
-  // Process diner's voice or text conversation
+  // Process diner's voice conversation
   const handleVoiceQuery = async (queryText) => {
     const trimmed = queryText?.trim();
     if (!trimmed || isLoading) return;
-
-    setMessages((prev) => [...prev, { id: `${Date.now()}-user`, role: 'user', text: trimmed }]);
 
     trackEvent({
       restaurantId,
@@ -300,15 +292,8 @@ export function VoiceAssistant({
       }
 
       if (data.response_text) {
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: `${Date.now()}-venky`,
-            role: 'assistant',
-            text: data.response_text,
-            dishes: data.recommended_dishes || []
-          }
-        ]);
+        setLastReply(data.response_text);
+        setLatestDishes(data.recommended_dishes || []);
       }
 
       // Venky speaks response aloud
@@ -317,12 +302,7 @@ export function VoiceAssistant({
       }
     } catch (err) {
       console.error('Waiter Venky Voice Error:', err);
-      const clean = trimmed.toLowerCase().replace(/[^a-z0-9\s]/g, '').trim();
-      if (/^(hi+|hello+w?|helo|hey+|yo|namaste|sup)$/.test(clean)) {
-        replyAsVenky("Hey friend! So good to chat with you! (Note: I'm having trouble reaching the kitchen server right now, so please make sure the backend is running to browse live dishes & place orders.)");
-      } else {
-        replyAsVenky("Hey friend, I couldn't reach the kitchen server right now. Please make sure the backend is running and try again!");
-      }
+      replyAsVenky("Hey friend, I couldn't reach the kitchen server right now. Please try again in a moment!");
     } finally {
       setIsLoading(false);
     }
@@ -355,19 +335,11 @@ export function VoiceAssistant({
     onVoiceStateChange?.({ isListening, isSpeaking });
   }, [isListening, isSpeaking, onVoiceStateChange]);
 
-  const handleTextSubmit = (e) => {
-    e.preventDefault();
-    if (!textInput.trim() || isLoading) return;
-    const query = textInput.trim();
-    setTextInput('');
-    handleVoiceQuery(query);
-  };
-
   return (
     <div className="flex-1 flex flex-col justify-between py-1 text-white relative h-full min-h-0">
 
       {/* HERO VOICE STAGE: Warm Bistro Spotlight + 3D Waiter Venky */}
-      <div className={`flex flex-col items-center justify-center text-center select-none relative px-1 ${messages.length > 0 ? 'shrink-0' : 'flex-1'}`}>
+      <div className="flex-1 flex flex-col items-center justify-center text-center select-none relative px-1">
 
         {/* Soft Ambient Bistro Spotlight Glow behind Venky */}
         <div className="relative flex items-center justify-center">
@@ -389,8 +361,8 @@ export function VoiceAssistant({
           />
         </div>
 
-        {/* Clean Big Welcome Tag (shown before conversation starts) */}
-        {messages.length === 0 && !isListening && !isLoading && (
+        {/* Clean Welcome Tag (shown before voice conversation starts) */}
+        {!lastReply && !isListening && !isLoading && (
           <div className="mt-1 mb-2 flex flex-col items-center gap-1 px-2 py-1">
             <div className="inline-flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-amber-400 shrink-0 animate-pulse" />
@@ -399,140 +371,100 @@ export function VoiceAssistant({
               </span>
             </div>
             <p className="text-[11px] text-slate-400">
-              Tap the mic to talk or type below to chat with Venky
+              Tap the Venky mic below to talk &amp; place your order
+            </p>
+          </div>
+        )}
+
+        {/* Live Voice Status / Venky's Latest Spoken Reply */}
+        {(isLoading || isListening || lastReply) && (
+          <div className="w-full max-w-[340px] mt-1 px-3.5 py-2.5 rounded-2xl bg-white/8 backdrop-blur-xl border border-white/15 text-center shadow-lg">
+            <p className="text-xs text-slate-100 leading-relaxed whitespace-pre-line max-h-28 overflow-y-auto no-scrollbar">
+              {isLoading ? (
+                <span className="inline-flex items-center gap-1.5 text-amber-300 font-semibold">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>Checking today's kitchen menu...</span>
+                </span>
+              ) : isListening ? (
+                <span className="inline-flex items-center gap-2 text-emerald-300 italic">
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0" />
+                  <span>{interimText ? `"${interimText}..."` : 'Listening... speak now'}</span>
+                </span>
+              ) : (
+                lastReply
+              )}
             </p>
           </div>
         )}
 
       </div>
 
-      {/* CHAT & LIVE VOICE TRANSCRIPT FEED */}
-      {(messages.length > 0 || isListening || isLoading) && (
-        <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar space-y-2 px-1 py-1.5">
-          {messages.map((msg) => (
-            <div key={msg.id} className="space-y-1.5">
-              <div className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+      {/* SUGGESTED DISHES: Appear when Venky recommends items */}
+      {latestDishes.length > 0 && (
+        <div className="mb-3 shrink-0 bg-white/8 border border-amber-400/20 rounded-2xl p-2.5 shadow-xl max-h-[180px] overflow-y-auto no-scrollbar backdrop-blur-xl">
+          <div className="flex items-center justify-between text-[11px] font-black text-amber-400 mb-1.5 px-1">
+            <span className="flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-orange-400" />
+              Suggested Dishes
+            </span>
+            <span className="text-[10px] text-emerald-400 font-bold">Available Now</span>
+          </div>
+
+          <div className="space-y-1.5">
+            {latestDishes.map((dish) => {
+              const inCart = cartItems?.find((item) => item.id === dish.id);
+              return (
                 <div
-                  className={`max-w-[84%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed shadow-sm whitespace-pre-line ${
-                    msg.role === 'user'
-                      ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white font-medium rounded-br-sm'
-                      : 'bg-white/10 backdrop-blur-xl border border-white/15 text-slate-100 rounded-bl-sm'
-                  }`}
+                  key={dish.id}
+                  className="p-2 bg-white/5 rounded-xl border border-white/10 flex items-center justify-between gap-2.5 hover:border-amber-400/40 transition"
                 >
-                  {msg.text}
-                </div>
-              </div>
-
-              {msg.dishes && msg.dishes.length > 0 && (
-                <div className="max-w-[92%] bg-white/8 border border-amber-400/20 rounded-2xl p-2 space-y-1.5 backdrop-blur-xl">
-                  <div className="flex items-center justify-between text-[10px] font-black text-amber-400 px-1">
-                    <span className="flex items-center gap-1">
-                      <Sparkles className="w-3 h-3 text-orange-400" />
-                      Suggested Dishes
-                    </span>
-                    <span className="text-emerald-400 font-bold">Available Now</span>
-                  </div>
-                  {msg.dishes.map((dish) => {
-                    const inCart = cartItems?.find((item) => item.id === dish.id);
-                    return (
-                      <div
-                        key={dish.id}
-                        className="p-1.5 bg-white/5 rounded-xl border border-white/10 flex items-center justify-between gap-2 hover:border-amber-400/40 transition"
-                      >
-                        <div className="flex items-center space-x-2 min-w-0">
-                          {dish.image_url && (
-                            <img
-                              src={dish.image_url}
-                              alt={dish.name}
-                              className="w-10 h-10 rounded-lg object-cover shrink-0 border border-white/15"
-                            />
-                          )}
-                          <div className="min-w-0">
-                            <h4 className="font-bold text-white text-xs truncate">{dish.name}</h4>
-                            <div className="flex items-center gap-1.5 text-[10px] text-slate-300 mt-0.5">
-                              <span className="font-black text-amber-400">${dish.effective_price.toFixed(2)}</span>
-                              {dish.is_vegetarian && (
-                                <span className="text-emerald-400 flex items-center gap-0.5"><Leaf className="w-2.5 h-2.5" /> Veg</span>
-                              )}
-                              {dish.is_spicy && (
-                                <span className="text-rose-400 flex items-center gap-0.5"><Flame className="w-2.5 h-2.5" /> Spicy</span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-
-                        <button
-                          onClick={() => onAddToCart && onAddToCart(dish)}
-                          className={`py-1.5 px-2.5 rounded-lg text-[11px] font-bold shrink-0 transition flex items-center space-x-1 ${inCart
-                            ? 'bg-emerald-600 text-white'
-                            : 'bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-white shadow-sm'
-                            }`}
-                        >
-                          {inCart ? (
-                            <>
-                              <CheckCircle2 className="w-3 h-3" />
-                              <span>({inCart.quantity})</span>
-                            </>
-                          ) : (
-                            <>
-                              <PlusCircle className="w-3 h-3" />
-                              <span>Add</span>
-                            </>
-                          )}
-                        </button>
+                  <div className="flex items-center space-x-2.5 min-w-0">
+                    {dish.image_url && (
+                      <img
+                        src={dish.image_url}
+                        alt={dish.name}
+                        className="w-11 h-11 rounded-lg object-cover shrink-0 border border-white/15"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <h4 className="font-bold text-white text-xs truncate">{dish.name}</h4>
+                      <div className="flex items-center gap-1.5 text-[10px] text-slate-300 mt-0.5">
+                        <span className="font-black text-amber-400">${dish.effective_price.toFixed(2)}</span>
+                        {dish.is_vegetarian && (
+                          <span className="text-emerald-400 flex items-center gap-0.5"><Leaf className="w-2.5 h-2.5" /> Veg</span>
+                        )}
+                        {dish.is_spicy && (
+                          <span className="text-rose-400 flex items-center gap-0.5"><Flame className="w-2.5 h-2.5" /> Spicy</span>
+                        )}
                       </div>
-                    );
-                  })}
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={() => onAddToCart && onAddToCart(dish)}
+                    className={`py-1.5 px-2.5 rounded-lg text-[11px] font-bold shrink-0 transition flex items-center space-x-1 ${inCart
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-white shadow-sm'
+                      }`}
+                  >
+                    {inCart ? (
+                      <>
+                        <CheckCircle2 className="w-3 h-3" />
+                        <span>({inCart.quantity})</span>
+                      </>
+                    ) : (
+                      <>
+                        <PlusCircle className="w-3 h-3" />
+                        <span>Add</span>
+                      </>
+                    )}
+                  </button>
                 </div>
-              )}
-            </div>
-          ))}
-
-          {isListening && (
-            <div className="flex justify-end">
-              <div className="max-w-[84%] rounded-2xl rounded-br-sm px-3.5 py-2 text-xs bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 italic flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0" />
-                <span>{interimText ? `"${interimText}..."` : 'Listening... speak now'}</span>
-              </div>
-            </div>
-          )}
-
-          {isLoading && (
-            <div className="flex justify-start">
-              <div className="rounded-2xl rounded-bl-sm px-3.5 py-2 text-xs bg-white/10 backdrop-blur-xl border border-white/15 text-amber-300 font-semibold inline-flex items-center gap-1.5">
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                <span>Checking today's kitchen menu...</span>
-              </div>
-            </div>
-          )}
-
-          <div ref={messagesEndRef} />
+              );
+            })}
+          </div>
         </div>
       )}
-
-      {/* CHAT INPUT BAR (Single mic lives in the bottom navigation bar) */}
-      <form
-        onSubmit={handleTextSubmit}
-        className="shrink-0 mt-1 mb-3 flex items-center gap-2 bg-slate-900/90 border border-white/15 rounded-2xl p-1.5 pl-3.5 backdrop-blur-xl shadow-lg"
-      >
-        <input
-          type="text"
-          value={textInput}
-          onChange={(e) => setTextInput(e.target.value)}
-          placeholder={isListening ? 'Listening...' : 'Chat or ask Venky...'}
-          disabled={isLoading}
-          className="flex-1 min-w-0 bg-transparent text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none"
-        />
-
-        <button
-          type="submit"
-          disabled={!textInput.trim() || isLoading}
-          title="Send message"
-          className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold transition-all active:scale-95 disabled:opacity-35 disabled:hover:bg-amber-500"
-        >
-          {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-        </button>
-      </form>
 
     </div>
   );
