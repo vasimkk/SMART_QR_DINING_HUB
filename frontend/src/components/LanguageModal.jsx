@@ -1,7 +1,13 @@
 import React from 'react';
 import { Globe2, Sparkles, Check, X } from 'lucide-react';
 
-export function LanguageModal({ isOpen, onClose, languages, selectedCode, onSelectLanguage }) {
+const SUPPORTED_LANGUAGES = [
+  { language_code: 'en', language_name: 'English', flag: '🇬🇧' },
+  { language_code: 'hi', language_name: 'हिन्दी (Hindi)', flag: '🇮🇳' },
+  { language_code: 'te', language_name: 'తెలుగు (Telugu)', flag: '🇮🇳' }
+];
+
+export function LanguageModal({ isOpen, onClose, selectedCode, onSelectLanguage }) {
   if (!isOpen) return null;
 
   return (
@@ -16,7 +22,7 @@ export function LanguageModal({ isOpen, onClose, languages, selectedCode, onSele
             </div>
             <div>
               <h3 className="font-bold text-slate-900 text-lg">Choose Your Language</h3>
-              <p className="text-xs text-slate-500">भाषा चुनें / Seleccionar idioma</p>
+              <p className="text-xs text-slate-500">भाषा चुनें / భాషను ఎంచుకోండి</p>
             </div>
           </div>
           <button
@@ -31,9 +37,9 @@ export function LanguageModal({ isOpen, onClose, languages, selectedCode, onSele
           Our AI Voice Waiter and Digital Menu will automatically talk and assist you in your chosen language:
         </p>
 
-        {/* Language Options List */}
+        {/* Language Options List (English, Hindi, Telugu only) */}
         <div className="grid grid-cols-1 gap-2.5 mb-6">
-          {languages.map((lang) => {
+          {SUPPORTED_LANGUAGES.map((lang) => {
             const isSelected = selectedCode === lang.language_code;
             return (
               <button
@@ -49,15 +55,10 @@ export function LanguageModal({ isOpen, onClose, languages, selectedCode, onSele
                 }`}
               >
                 <div className="flex items-center space-x-3">
-                  <span className="text-xl">
-                    {lang.language_code === 'en' && '🇬🇧'}
-                    {lang.language_code === 'hi' && '🇮🇳'}
-                    {lang.language_code === 'es' && '🇪🇸'}
-                    {lang.language_code === 'fr' && '🇫🇷'}
-                  </span>
+                  <span className="text-xl">{lang.flag}</span>
                   <div>
                     <div className="text-sm">{lang.language_name}</div>
-                    <div className="text-xs text-slate-400 capitalize">{lang.language_code}</div>
+                    <div className="text-xs text-slate-400 uppercase">{lang.language_code}</div>
                   </div>
                 </div>
                 {isSelected && <Check className="w-5 h-5 text-orange-600" />}
@@ -69,7 +70,7 @@ export function LanguageModal({ isOpen, onClose, languages, selectedCode, onSele
         {/* CTA Confirmation */}
         <button
           onClick={onClose}
-          className="w-full py-3 px-4 rounded-xl font-bold bg-linear-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white shadow-lg shadow-orange-600/20 flex items-center justify-center space-x-2 transition"
+          className="w-full py-3 px-4 rounded-xl font-bold bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white shadow-lg shadow-orange-600/20 flex items-center justify-center space-x-2 transition"
         >
           <Sparkles className="w-4 h-4" />
           <span>Continue to Dining Hub</span>

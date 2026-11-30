@@ -4,10 +4,34 @@ from fastapi import APIRouter, Depends, HTTPException, Response, Query
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app import models, schemas
-from app.ai_service import generate_ai_response, check_ollama_status
+from app.ai_service import generate_ai_response, check_ai_status
 from app.tts_service import generate_neural_speech
 
 router = APIRouter(prefix="/chat", tags=["AI Dining Assistant"])
+
+
+def resolve_table_id(db: Session, restaurant_id: int, table_ref: Optional[int]) -> Optional[int]:
+    """Resolves a table ID or table number to an existing RestaurantTable.id, or None."""
+    if not table_ref:
+        return None
+    table = (
+        db.query(models.RestaurantTable)
+        .filter(
+            models.RestaurantTable.restaurant_id == restaurant_id,
+            models.RestaurantTable.id == table_ref,
+        )
+        .first()
+    )
+    if not table:
+        table = (
+            db.query(models.RestaurantTable)
+            .filter(
+                models.RestaurantTable.restaurant_id == restaurant_id,
+                models.RestaurantTable.table_number == table_ref,
+            )
+            .first()
+        )
+    return table.id if table else None
 
 @router.get("/tts")
 async def get_neural_tts(
@@ -28,10 +52,10 @@ async def get_neural_tts(
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"TTS generation error: {e}")
 
-@router.get("/ollama-status")
-async def get_ollama_status():
-    """Returns the live connection state of Ollama and Qwen 2.5 3B."""
-    return await check_ollama_status()
+@router.get("/ai-status")
+async def get_ai_status():
+    """Returns the live connection state of Google Gemini AI."""
+    return await check_ai_status()
 
 @router.post("/session")
 def start_chat_session(payload: schemas.ChatSessionCreate, db: Session = Depends(get_db)):
@@ -41,7 +65,7 @@ def start_chat_session(payload: schemas.ChatSessionCreate, db: Session = Depends
 
     session = models.ChatSession(
         restaurant_id=payload.restaurant_id,
-        table_id=payload.table_id,
+        table_id=resolve_table_id(db, payload.restaurant_id, payload.table_id),
         language_id=lang.id if lang else None,
         session_token=str(uuid.uuid4())
     )
@@ -62,11 +86,13 @@ async def send_chat_message(payload: schemas.ChatRequest, db: Session = Depends(
             .first()
         )
 
+    resolved_table_id = resolve_table_id(db, payload.restaurant_id, payload.table_id)
+
     if not session:
         lang = db.query(models.Language).filter(models.Language.language_code == payload.language_code).first()
         session = models.ChatSession(
             restaurant_id=payload.restaurant_id,
-            table_id=payload.table_id,
+            table_id=resolved_table_id,
             language_id=lang.id if lang else None,
             session_token=str(uuid.uuid4())
         )
@@ -111,7 +137,7 @@ async def send_chat_message(payload: schemas.ChatRequest, db: Session = Depends(
     # 6. Record analytics event (Step 11 of spec)
     db.add(models.AnalyticsEvent(
         restaurant_id=payload.restaurant_id,
-        table_id=payload.table_id,
+        table_id=resolved_table_id,
         event_type="ai_conversation",
         event_data={
             "query": payload.message,

@@ -40,13 +40,13 @@ export async function getLanguages() {
   return res.json();
 }
 
-export async function getOllamaStatus() {
+export async function getAiStatus() {
   try {
-    const res = await fetch(`${API_BASE}/chat/ollama-status`);
-    if (!res.ok) return { online: false, message: 'Ollama offline' };
+    const res = await fetch(`${API_BASE}/chat/ai-status`);
+    if (!res.ok) return { online: false, message: 'AI offline' };
     return res.json();
   } catch (e) {
-    return { online: false, message: 'Ollama offline' };
+    return { online: false, message: 'AI offline' };
   }
 }
 

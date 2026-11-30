@@ -20,11 +20,10 @@ class Settings(BaseSettings):
         f"postgresql://postgres:root@localhost:5432/smart_qr_dining_hub"
     )
     
-    # AI Engine settings - Local free LLM with Ollama + Qwen 2.5 3B
-    AI_PROVIDER: str = os.getenv("AI_PROVIDER", "ollama")
-    OLLAMA_BASE_URL: str = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-    OLLAMA_MODEL: str = os.getenv("OLLAMA_MODEL", "qwen2.5:3b")
+    # AI Engine settings - Google Gemini
+    AI_PROVIDER: str = os.getenv("AI_PROVIDER", "gemini")
     GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
+    GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
     OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
     
     FRONTEND_URL: str = os.getenv("FRONTEND_URL", "http://localhost:5173")

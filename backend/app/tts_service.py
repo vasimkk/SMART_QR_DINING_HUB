@@ -10,12 +10,11 @@ logger = logging.getLogger(__name__)
 _audio_cache: Dict[str, bytes] = {}
 MAX_CACHE_SIZE = 256
 
-# Curated warm, polite, highly natural neural voices for Waiter Venky
+# Curated warm, polite, highly natural neural voices for Waiter Venky (English, Hindi, Telugu)
 VOICE_MAP = {
     "en": "en-IN-PrabhatNeural",  # Polite, warm Indian English male waiter voice
     "hi": "hi-IN-MadhurNeural",   # Courteous, respectful Hindi male waiter voice
-    "es": "es-ES-AlvaroNeural",   # Warm Spanish male voice
-    "fr": "fr-FR-HenriNeural",    # Courteous French male voice
+    "te": "te-IN-MohanNeural",    # Warm, natural Telugu male waiter voice
 }
 
 async def generate_neural_speech(text: str, language_code: str = "en") -> bytes:

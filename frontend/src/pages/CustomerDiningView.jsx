@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Sparkles,
   BookOpen,
@@ -6,12 +6,12 @@ import {
   Tag,
   Star,
   Mic,
+  MicOff,
   MoreVertical,
   Volume2,
   VolumeX
 } from 'lucide-react';
 import { VoiceAssistant } from '../components/VoiceAssistant';
-import { VenkyAvatar } from '../components/VenkyAvatar';
 import { MenuCatalog } from '../components/MenuCatalog';
 import { KidsZone } from '../components/KidsZone';
 import { OffersView } from '../components/OffersView';
@@ -39,6 +39,8 @@ export function CustomerDiningView({ restaurantId, tableNumber, onOpenLanguageMo
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
   const [ttsEnabled, setTtsEnabled] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
+  const [assistantVoiceState, setAssistantVoiceState] = useState({ isListening: false, isSpeaking: false });
+  const micToggleRef = useRef(null);
 
   // Load restaurant & menu data
   useEffect(() => {
@@ -134,8 +136,12 @@ export function CustomerDiningView({ restaurantId, tableNumber, onOpenLanguageMo
             sessionToken={sessionToken}
             setSessionToken={setSessionToken}
             onAddToCart={handleAddToCart}
+            onClearCart={handleClearCart}
             cartItems={cartItems}
+            categories={categories}
             ttsEnabled={ttsEnabled}
+            micToggleRef={micToggleRef}
+            onVoiceStateChange={setAssistantVoiceState}
           />
         )}
 
@@ -226,21 +232,47 @@ export function CustomerDiningView({ restaurantId, tableNumber, onOpenLanguageMo
             )}
           </button>
 
-          {/* 3. CENTER: Waiter Venky (Elevated Circular Hero Button) */}
+          {/* 3. CENTER: Waiter Venky Mic (Elevated Circular Hero Button) */}
           <div className="relative -mt-6 flex flex-col items-center">
             <button
-              onClick={() => handleTabChange('assistant')}
-              className={`w-14 h-14 rounded-full overflow-hidden shadow-xl ring-4 ring-slate-950 transition-all duration-300 transform active:scale-95 flex items-center justify-center p-0.5 ${
-                activeTab === 'assistant'
-                  ? 'bg-linear-to-tr from-orange-600 via-amber-500 to-amber-400 shadow-orange-600/50 scale-105'
-                  : 'bg-slate-800 text-slate-300 hover:scale-105'
+              onClick={() => {
+                if (activeTab === 'assistant') {
+                  micToggleRef.current?.();
+                } else {
+                  handleTabChange('assistant');
+                }
+              }}
+              className={`w-14 h-14 rounded-full overflow-hidden shadow-xl ring-4 ring-slate-950 transition-all duration-300 transform active:scale-95 flex items-center justify-center ${
+                activeTab === 'assistant' && assistantVoiceState.isListening
+                  ? 'bg-emerald-500 text-white shadow-emerald-500/50 scale-110 animate-pulse'
+                  : activeTab === 'assistant'
+                    ? 'bg-gradient-to-tr from-orange-600 via-amber-500 to-amber-400 text-white shadow-orange-600/50 scale-105'
+                    : 'bg-slate-800 text-slate-300 hover:scale-105 hover:text-white'
               }`}
-              title="Waiter Venky"
+              title={
+                activeTab === 'assistant' && assistantVoiceState.isListening
+                  ? 'Stop listening'
+                  : activeTab === 'assistant' && assistantVoiceState.isSpeaking
+                    ? 'Stop Venky speaking'
+                    : 'Talk to Venky'
+              }
             >
-              <VenkyAvatar size="sm" />
+              {activeTab === 'assistant' && assistantVoiceState.isListening ? (
+                <MicOff className="w-6 h-6" />
+              ) : (
+                <Mic className="w-6 h-6" />
+              )}
             </button>
-            <span className={`text-[10px] font-black tracking-tight mt-1 ${activeTab === 'assistant' ? 'text-amber-400' : 'text-slate-400'}`}>
-              Venky
+            <span
+              className={`text-[10px] font-black tracking-tight mt-1 ${
+                activeTab === 'assistant' && assistantVoiceState.isListening
+                  ? 'text-emerald-400'
+                  : activeTab === 'assistant'
+                    ? 'text-amber-400'
+                    : 'text-slate-400'
+              }`}
+            >
+              {activeTab === 'assistant' && assistantVoiceState.isListening ? 'Listening' : 'Venky'}
             </span>
           </div>
 

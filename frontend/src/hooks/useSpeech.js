@@ -25,12 +25,11 @@ export function useSpeech({ onTranscriptReady, languageCode = 'en' }) {
     recognition.continuous = false;
     recognition.interimResults = true;
     
-    // Set recognition language
+    // Set recognition language (English, Hindi, Telugu)
     const langMap = {
       en: 'en-US',
       hi: 'hi-IN',
-      es: 'es-ES',
-      fr: 'fr-FR',
+      te: 'te-IN',
     };
     recognition.lang = langMap[languageCode] || 'en-US';
 
@@ -104,7 +103,7 @@ export function useSpeech({ onTranscriptReady, languageCode = 'en' }) {
     window.speechSynthesis.cancel();
 
     const utterance = new SpeechSynthesisUtterance(text);
-    const langMap = { en: 'en-US', hi: 'hi-IN', es: 'es-ES', fr: 'fr-FR' };
+    const langMap = { en: 'en-US', hi: 'hi-IN', te: 'te-IN' };
     utterance.lang = langMap[langCode] || 'en-US';
     utterance.rate = 1.0;
     utterance.pitch = 1.0;
