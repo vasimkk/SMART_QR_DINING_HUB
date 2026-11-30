@@ -8,13 +8,14 @@ export function VenkyAvatar({
   isSpeaking = false,
   getAudioLevel,
   getSpeechMetrics,
+  hasAudioAnalyser,
   onClick,
 }) {
   const mountRef = useRef(null);
-  const stateRef = useRef({ isListening, isSpeaking, getAudioLevel, getSpeechMetrics });
+  const stateRef = useRef({ isListening, isSpeaking, getAudioLevel, getSpeechMetrics, hasAudioAnalyser });
   const [loadFailed, setLoadFailed] = useState(false);
 
-  stateRef.current = { isListening, isSpeaking, getAudioLevel, getSpeechMetrics };
+  stateRef.current = { isListening, isSpeaking, getAudioLevel, getSpeechMetrics, hasAudioAnalyser };
 
   const isSmall = size === 'sm';
   const sizeClasses = isSmall
@@ -186,6 +187,7 @@ export function VenkyAvatar({
         isSpeaking: speaking,
         getAudioLevel: readLevel,
         getSpeechMetrics: readMetrics,
+        hasAudioAnalyser: checkAnalyser,
       } = stateRef.current;
 
       // 1. Real-time Speech Energy & Formants for 3D ARKit / Oculus Visemes
@@ -193,16 +195,17 @@ export function VenkyAvatar({
       let targetSpread = 0;
 
       if (speaking && !listening) {
+        const analyserActive = checkAnalyser ? checkAnalyser() : false;
         const metrics = readMetrics ? readMetrics() : { open: 0, spread: 0 };
         const liveLevel = readLevel ? readLevel() : 0;
         const rawEnergy = Math.max(metrics.open, liveLevel);
 
-        if (rawEnergy > 0.02) {
-          avgFloor += (rawEnergy * 0.4 - avgFloor) * 0.08;
-          const burst = Math.max(0, rawEnergy - avgFloor);
-          targetOpen = Math.min(1, burst * 1.55);
+        if (analyserActive) {
+          // Real-time audio analyser active: follow exact audio envelope & close mouth on pauses
+          targetOpen = Math.min(1, rawEnergy);
           targetSpread = metrics.spread;
         } else {
+          // Fallback only when browser SpeechSynthesis is used without Web Audio analyser
           const t = now * 0.001;
           const syl = Math.max(0, Math.sin(t * 14.5) * 0.55 + Math.sin(t * 23.0) * 0.25 + 0.14);
           const gate = Math.sin(t * 2.3) > -0.55 ? 1 : 0;
@@ -213,8 +216,8 @@ export function VenkyAvatar({
         avgFloor = 0.08;
       }
 
-      smoothOpen += (targetOpen - smoothOpen) * (targetOpen > smoothOpen ? 0.48 : 0.3);
-      smoothSpread += (targetSpread - smoothSpread) * 0.28;
+      smoothOpen += (targetOpen - smoothOpen) * (targetOpen > smoothOpen ? 0.65 : 0.48);
+      smoothSpread += (targetSpread - smoothSpread) * 0.4;
 
       // 2. Natural Eye Blinking (Every 3.0 - 4.8s)
       let blinkVal = 0;
@@ -238,12 +241,12 @@ export function VenkyAvatar({
         const roundness = isTalking ? Math.max(0, 0.5 - smoothSpread) * 1.4 : 0;
         const wideness = isTalking ? Math.max(0, smoothSpread - 0.35) * 1.4 : 0;
 
-        setMorph('jawOpen', isTalking ? smoothOpen * 0.42 : 0, 0.45);
-        setMorph('viseme_aa', isTalking ? smoothOpen * 0.55 * (1 - roundness * 0.5) : 0, 0.42);
-        setMorph('viseme_O', isTalking ? smoothOpen * roundness * 0.65 : 0, 0.38);
-        setMorph('viseme_E', isTalking ? smoothOpen * wideness * 0.55 : 0, 0.38);
-        setMorph('viseme_I', isTalking ? smoothOpen * wideness * 0.3 : 0, 0.38);
-        setMorph('viseme_PP', speaking && !listening && smoothOpen <= 0.03 ? 0.25 : 0, 0.35);
+        setMorph('jawOpen', isTalking ? smoothOpen * 0.14 : 0, 0.55);
+        setMorph('viseme_aa', isTalking ? smoothOpen * 0.28 * (1 - roundness * 0.5) : 0, 0.52);
+        setMorph('viseme_O', isTalking ? smoothOpen * roundness * 0.32 : 0, 0.48);
+        setMorph('viseme_E', isTalking ? smoothOpen * wideness * 0.28 : 0, 0.48);
+        setMorph('viseme_I', isTalking ? smoothOpen * wideness * 0.16 : 0, 0.48);
+        setMorph('viseme_PP', speaking && !listening && smoothOpen <= 0.02 ? 0.15 : 0, 0.4);
 
         const smileAmt = listening ? 0.22 : isTalking ? 0.24 + smoothOpen * 0.08 : 0.34;
         setMorph('mouthSmileLeft', smileAmt, 0.14);
@@ -259,41 +262,34 @@ export function VenkyAvatar({
         setMorph('eyeBlinkLeft', blinkVal, 0.85);
         setMorph('eyeBlinkRight', blinkVal, 0.85);
 
-        const lookDown = listening ? 0.38 : 0;
-        setMorph('eyeLookDownLeft', lookDown, 0.16);
-        setMorph('eyeLookDownRight', lookDown, 0.16);
+        setMorph('eyeLookDownLeft', 0, 0.16);
+        setMorph('eyeLookDownRight', 0, 0.16);
       }
 
-      // 3. Natural Waiter Hand & Arm Gestures (Head stays steady while talking)
+      // 3. Natural Waiter Hand & Arm Gestures (Synced to speech energy; returns to relaxed pose on pauses)
       if (bones.LeftArm && bones.RightArm && bones.LeftForeArm && bones.RightForeArm) {
-        if (listening) {
-          // Order-taking posture: left hand holds pad at chest, right hand writes smoothly
-          const writeWave = Math.sin(t * 6.5) * 0.05;
-          setBoneWorldDir(bones.LeftArm, bones.LeftForeArm, new THREE.Vector3(0.26, -0.88, 0.38), 0.1);
-          setBoneWorldDir(bones.RightArm, bones.RightForeArm, new THREE.Vector3(-0.26, -0.88, 0.38), 0.1);
-          setBoneWorldDir(bones.LeftForeArm, bones.LeftHand, new THREE.Vector3(-0.42, 0.15, 0.90), 0.1);
-          setBoneWorldDir(bones.RightForeArm, bones.RightHand, new THREE.Vector3(0.32 + writeWave, 0.22 + writeWave * 0.6, 0.92), 0.14);
-        } else if (speaking) {
-          // Expressive open-palm conversational waiter gestures synced with speech
-          const gestureA = Math.sin(t * 2.2) * (0.12 + smoothOpen * 0.16);
-          const gestureB = Math.cos(t * 1.7) * (0.08 + smoothOpen * 0.12);
-          setBoneWorldDir(bones.LeftArm, bones.LeftForeArm, new THREE.Vector3(0.24, -0.92, 0.28), 0.08);
-          setBoneWorldDir(bones.RightArm, bones.RightForeArm, new THREE.Vector3(-0.28, -0.90, 0.32), 0.08);
+        const idleSway = Math.sin(t * 1.1) * 0.02;
+        if (speaking && !listening) {
+          // Subtle, friendly conversational gesture proportional to active speech energy
+          const energy = Math.min(1, smoothOpen * 1.35);
+          const gestureA = Math.sin(t * 2.4) * 0.08 * energy;
+          const gestureB = Math.cos(t * 1.9) * 0.06 * energy;
+          setBoneWorldDir(bones.LeftArm, bones.LeftForeArm, new THREE.Vector3(0.22, -0.94, 0.25), 0.08);
+          setBoneWorldDir(bones.RightArm, bones.RightForeArm, new THREE.Vector3(-0.24, -0.92, 0.28), 0.08);
           setBoneWorldDir(
             bones.LeftForeArm,
             bones.LeftHand,
-            new THREE.Vector3(-0.28 + gestureB * 0.4, -0.25 + gestureB, 0.92),
+            new THREE.Vector3(-0.36 + gestureB * 0.5, -0.38 + gestureB + idleSway, 0.84),
             0.1
           );
           setBoneWorldDir(
             bones.RightForeArm,
             bones.RightHand,
-            new THREE.Vector3(0.18 + gestureA * 0.6, 0.05 + gestureA, 0.96),
+            new THREE.Vector3(0.30 + gestureA * 0.6, -0.22 + (0.14 * energy) + gestureA, 0.88),
             0.12
           );
         } else {
           // Polite relaxed waiter stance (hands resting neatly in front)
-          const idleSway = Math.sin(t * 1.1) * 0.025;
           setBoneWorldDir(bones.LeftArm, bones.LeftForeArm, new THREE.Vector3(0.22, -0.94, 0.24), 0.07);
           setBoneWorldDir(bones.RightArm, bones.RightForeArm, new THREE.Vector3(-0.22, -0.94, 0.24), 0.07);
           setBoneWorldDir(bones.LeftForeArm, bones.LeftHand, new THREE.Vector3(-0.38, -0.42 + idleSway, 0.82), 0.07);
@@ -301,19 +297,22 @@ export function VenkyAvatar({
         }
       }
 
-      // Gentle wrist turn so palms feel open & welcoming during speech
+      // Gentle wrist turn so palms feel open & welcoming during active speech
       if (bones.RightHand && restQuats.RightHandBase) {
-        const palmTurn = speaking && !listening ? 0.35 + Math.sin(t * 2.2) * 0.15 : 0.1;
+        const energy = speaking && !listening ? Math.min(1, smoothOpen * 1.35) : 0;
+        const palmTurn = 0.08 + energy * (0.18 + Math.sin(t * 2.4) * 0.08);
         const targetWrist = restQuats.RightHandBase.clone().multiply(
-          new THREE.Quaternion().setFromEuler(new THREE.Euler(0, palmTurn, 0.12))
+          new THREE.Quaternion().setFromEuler(new THREE.Euler(0, palmTurn, 0.08))
         );
         bones.RightHand.quaternion.slerp(targetWrist, 0.1);
       }
 
-      // Attentive downward head pitch only while taking down order
+      // Subtle, natural head micro-nod synced with speech emphasis (upright when silent/listening)
       if (bones.Head) {
-        const targetPitch = listening ? 0.16 : 0;
+        const targetPitch = speaking && !listening ? Math.sin(t * 2.8) * 0.025 * Math.min(1, smoothOpen * 1.4) : 0;
+        const targetYaw = speaking && !listening ? Math.sin(t * 1.4) * 0.03 * Math.min(1, smoothOpen * 1.4) : 0;
         bones.Head.rotation.x += (targetPitch - bones.Head.rotation.x) * 0.12;
+        bones.Head.rotation.y += (targetYaw - bones.Head.rotation.y) * 0.1;
       }
 
       renderer.render(scene, camera);

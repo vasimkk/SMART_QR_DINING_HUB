@@ -26,6 +26,7 @@ export function VoiceAssistant({
   onVoiceStateChange
 }) {
   const [isLoading, setIsLoading] = useState(false);
+  const [lastUserText, setLastUserText] = useState('');
   const [lastReply, setLastReply] = useState('');
   const [latestDishes, setLatestDishes] = useState([]);
   const [orderFlow, setOrderFlow] = useState(null); // null | { step: 'awaiting_quantity', dish } | { step: 'awaiting_confirmation' }
@@ -42,12 +43,14 @@ export function VoiceAssistant({
     isListening,
     isSpeaking,
     interimText,
+    speechError,
     startListening,
     stopListening,
     speak,
     stopSpeaking,
     getAudioLevel,
-    getSpeechMetrics
+    getSpeechMetrics,
+    hasAudioAnalyser
   } = useSpeech({
     languageCode,
     onTranscriptReady: (transcript) => {
@@ -73,12 +76,18 @@ export function VoiceAssistant({
     return () => clearTimeout(timer);
   }, [languageCode, ttsEnabled]);
 
-  // Helper to show & speak Venky's reply
+  // Helper to show & speak Venky's reply in sync with audio playback
   const replyAsVenky = (text, dishes = []) => {
-    setLastReply(text);
-    setLatestDishes(dishes);
     if (ttsEnabled) {
-      speak(text, languageCode);
+      setIsLoading(true);
+      speak(text, languageCode, () => {
+        setIsLoading(false);
+        setLastReply(text);
+        setLatestDishes(dishes);
+      });
+    } else {
+      setLastReply(text);
+      setLatestDishes(dishes);
     }
   };
 
@@ -177,6 +186,8 @@ export function VoiceAssistant({
   const handleVoiceQuery = async (queryText) => {
     const trimmed = queryText?.trim();
     if (!trimmed || isLoading) return;
+
+    setLastUserText(trimmed);
 
     trackEvent({
       restaurantId,
@@ -292,19 +303,22 @@ export function VoiceAssistant({
       }
 
       if (data.response_text) {
+        if (ttsEnabled && data.speech_text) {
+          speak(data.speech_text, languageCode, () => {
+            setIsLoading(false);
+            setLastReply(data.response_text);
+            setLatestDishes(data.recommended_dishes || []);
+          });
+          return;
+        }
         setLastReply(data.response_text);
         setLatestDishes(data.recommended_dishes || []);
       }
-
-      // Venky speaks response aloud
-      if (ttsEnabled && data.speech_text) {
-        speak(data.speech_text, languageCode);
-      }
+      setIsLoading(false);
     } catch (err) {
       console.error('Waiter Venky Voice Error:', err);
-      replyAsVenky("Hey friend, I couldn't reach the kitchen server right now. Please try again in a moment!");
-    } finally {
       setIsLoading(false);
+      replyAsVenky("Hey friend, I couldn't reach the kitchen server right now. Please try again in a moment!");
     }
   };
 
@@ -357,12 +371,13 @@ export function VoiceAssistant({
             isSpeaking={isSpeaking}
             getAudioLevel={getAudioLevel}
             getSpeechMetrics={getSpeechMetrics}
+            hasAudioAnalyser={hasAudioAnalyser}
             onClick={handleMicToggle}
           />
         </div>
 
         {/* Clean Welcome Tag (shown before voice conversation starts) */}
-        {!lastReply && !isListening && !isLoading && (
+        {!lastReply && !lastUserText && !isListening && !isLoading && !speechError && (
           <div className="mt-1 mb-2 flex flex-col items-center gap-1 px-2 py-1">
             <div className="inline-flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-amber-400 shrink-0 animate-pulse" />
@@ -376,19 +391,37 @@ export function VoiceAssistant({
           </div>
         )}
 
-        {/* Live Voice Status / Venky's Latest Spoken Reply */}
-        {(isLoading || isListening || lastReply) && (
-          <div className="w-full max-w-[340px] mt-1 px-3.5 py-2.5 rounded-2xl bg-white/8 backdrop-blur-xl border border-white/15 text-center shadow-lg">
+        {/* What the guest is saying / just said (Voice Transcript) */}
+        {(isListening || lastUserText) && (
+          <div className="w-full max-w-[340px] mt-1 px-3.5 py-2 rounded-2xl bg-gradient-to-r from-orange-500/20 to-amber-500/20 border border-amber-400/35 text-center shadow-sm">
+            {isListening ? (
+              <p className="text-xs text-emerald-300 italic inline-flex items-center justify-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0" />
+                <span>{interimText ? `"${interimText}..."` : 'Listening... speak now'}</span>
+              </p>
+            ) : (
+              <p className="text-xs text-amber-100 font-medium">
+                <span className="text-amber-400 font-bold">You: </span>"{lastUserText}"
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* Mic Error Hint (if mic blocked or no speech heard) */}
+        {speechError && !isListening && (
+          <div className="w-full max-w-[340px] mt-1.5 px-3 py-1.5 rounded-xl bg-rose-500/15 border border-rose-400/30 text-[11px] text-rose-200 text-center">
+            {speechError}
+          </div>
+        )}
+
+        {/* Venky's Live Status / Spoken Reply */}
+        {(isLoading || lastReply) && (
+          <div className="w-full max-w-[340px] mt-1.5 px-3.5 py-2.5 rounded-2xl bg-white/8 backdrop-blur-xl border border-white/15 text-center shadow-lg">
             <p className="text-xs text-slate-100 leading-relaxed whitespace-pre-line max-h-28 overflow-y-auto no-scrollbar">
               {isLoading ? (
                 <span className="inline-flex items-center gap-1.5 text-amber-300 font-semibold">
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                   <span>Checking today's kitchen menu...</span>
-                </span>
-              ) : isListening ? (
-                <span className="inline-flex items-center gap-2 text-emerald-300 italic">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0" />
-                  <span>{interimText ? `"${interimText}..."` : 'Listening... speak now'}</span>
                 </span>
               ) : (
                 lastReply

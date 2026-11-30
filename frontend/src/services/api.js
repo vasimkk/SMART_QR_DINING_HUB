@@ -1,4 +1,5 @@
-const API_ORIGIN = (import.meta.env.VITE_API_URL || 'https://smart-qr-dining-hub.onrender.com').replace(/\/+$/, '');
+const API_HOST = typeof window !== 'undefined' && window.location.hostname ? window.location.hostname : 'localhost';
+const API_ORIGIN = (import.meta.env.VITE_API_URL || `http://${API_HOST}:8000`).replace(/\/+$/, '');
 const API_BASE = `${API_ORIGIN}/api`;
 
 export function getNeuralTtsUrl(text, language = 'en') {
